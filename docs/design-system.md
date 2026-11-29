@@ -176,7 +176,8 @@ to the table above and confirm with the designer.
   remove it with the next token change. Figma's `shadow-lg`, `shadow-2xl` and `shadow-panel`
   are navy-tinted versions of Tailwind's; add them when the scaffold no longer uses Tailwind's.
 - **Sizes** (`size/*`): icon 24 (sm 18), control 48 (sm 40), field 56, top bar 60 (`h-topbar`),
-  tab bar 62 (`min-h-tabbar`, with a 48 Scan disc inside it), shutter 80, level ring 128,
+  tab bar 62 (`min-h-tabbar`, with a 48 Scan disc inside it), shutter 80 (Figma only: the
+  redesigned Scan lens uses 48 px `Take photo` / `Upload` pills instead), level ring 128,
   medallion 192.
 - **Opacity**: press-primary 80 %, press-row 70 %, tab-inactive 60 %, muted 80 %, skip 50 %.
 
