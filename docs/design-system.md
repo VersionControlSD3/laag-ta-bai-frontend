@@ -176,7 +176,8 @@ to the table above and confirm with the designer.
   remove it with the next token change. Figma's `shadow-lg`, `shadow-2xl` and `shadow-panel`
   are navy-tinted versions of Tailwind's; add them when the scaffold no longer uses Tailwind's.
 - **Sizes** (`size/*`): icon 24 (sm 18), control 48 (sm 40), field 56, top bar 60 (`h-topbar`),
-  tab bar 62 (`min-h-tabbar`, with a 48 Scan disc inside it), shutter 80, level ring 128,
+  tab bar 62 (`min-h-tabbar`, with a 48 Scan disc inside it), shutter 80 (Figma only: the
+  redesigned Scan lens uses 48 px `Take photo` / `Upload` pills instead), level ring 128,
   medallion 192.
 - **Opacity**: press-primary 80 %, press-row 70 %, tab-inactive 60 %, muted 80 %, skip 50 %.
 
@@ -253,6 +254,17 @@ Built in `src/pages/ExplorePage.tsx`, `src/components/LandmarkCard.tsx` and `src
 - **`FeaturedLandmarkCard` (Today spotlight).** 240 px (`h-60`) `rounded-3xl` full-photo card with `data-palette="light"`, `from-ink/10 via-navy/30 to-navy/92` scrim, top-left `bg-terracotta-ink text-on-navy` category pill (WCAG AA ≥ 4.5:1), `font-display` 24/28 title, and `font-mono` rating (`text-gold` star) · district · fee metadata.
 - **`LandmarkTile` (Nearby You rail).** 208 × 256 px (`w-52 h-64`) `rounded-3xl` photo card with `data-palette="light"`, `from-terracotta/20 via-navy/25 to-navy/92` scrim, top distance/district pill (`bg-ivory-surface/95 text-navy`) and rating pill (`bg-ivory-surface/95 text-terracotta-ink`), bottom 2-line `font-display` title and category · fee caption.
 - **`LandmarkRow` (Popular Landmarks & search results).** Full-width `rounded-3xl` `bg-ivory-surface` card with a 192 px (`h-48`) photo header (`bg-sage-soft/95 text-sage-deep` fee pill, `bg-ivory-surface/95 text-terracotta-ink` rating pill, bottom-right `bg-terracotta-ink text-on-navy` category tag) and a `p-4` details body (`font-display` 24/28 title, coral pin + district/distance, `Read story →` in `terracotta-ink`, and `Hours · {visitingHours}` in `font-mono`).
+
+### Scan and live camera lens (UI Redesign #4.1)
+
+Built in `src/pages/ScanPage.tsx` (`/scan`) from Figma `04.1 · Scan` and ClickUp `#4.1`:
+
+- **Lagoon lens header (`data-palette="light"`).** `bg-linear-to-b from-navy-pressed via-navy to-navy-pressed` container with a 48 × 48 `Back to Explore` button, `font-display` `Laag ta bAI Lens` title (`text-terracotta-light`), and a 48 px GPS toggle pill showing both icon and text (`GPS on` with `CheckmarkIcon` on `bg-sage-soft text-sage-deep`, or `GPS off` with `LocationOutlineIcon` on `bg-on-navy/15 text-on-navy`) so state is never shown by colour alone.
+- **Live `<video>` viewfinder (`rounded-3xl`, `bg-ink`).**
+  - **Camera rationale (`prompt`).** Before requesting `getUserMedia` (unless `navigator.permissions.query({ name: 'camera' })` is already `granted` or the rationale was accepted), the lens explains why camera access is used and shows a `Start camera` button (`bg-terracotta-ink text-on-navy`).
+  - **Active stream (`ready`).** Rear camera (`environment`) by default, with a top-left `Live Camera` pill (`bg-navy/90`, pulsing `bg-sage` dot, `text-[0.6875rem]`), top-right 48 × 48 `Switch camera` button (`CameraReverseOutlineIcon`, mirroring the front preview with `-scale-x-100`), and `border-on-navy/90` corner framing brackets. Falls back to `{ video: true }` only on `OverconstrainedError` / `NotFoundError`, and listens for track `ended` events.
+  - **Capture & Upload buttons.** Side-by-side 48 px pill buttons: `Take photo` (`bg-terracotta-ink text-on-navy`, 5.6:1 WCAG AA contrast) captures the `<video>` frame onto a `<canvas>` when the stream is at least `1280 × 720` (falling back to `<input type="file" capture="environment">` for lower-resolution streams or when unavailable), and `Upload` opens the gallery picker.
+- **Bottom sheet (`rounded-t-3xl`, `bg-ivory-surface`).** Holds the opt-in GPS verification rationale card (explaining in all states that coordinates are sent to our server only to confirm landmark proximity and sort nearby spots), validation/API error alerts, low-confidence / not-nearby candidate `LandmarkRow` cards, and the default `AI Overview` + suggested Cebu spots.
 
 ### Archives (UI Redesign #6)
 
