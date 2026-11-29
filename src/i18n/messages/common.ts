@@ -19,6 +19,8 @@ export const common = defineMessages(
     rated: 'Rated',
     free: 'Free',
     minutes: (n: number) => `${n} min`,
+    readStory: 'Read story',
+    hours: (hours: string) => `Hours · ${hours}`,
     categories: {
       church: 'Church',
       fort: 'Fort',
@@ -85,6 +87,8 @@ export const common = defineMessages(
     rated: 'Rating',
     free: 'Libre',
     minutes: (n: number) => `${n} min`,
+    readStory: 'Basaha ang istorya',
+    hours: (hours: string) => `Oras · ${hours}`,
     categories: {
       church: 'Simbahan',
       fort: 'Kuta',

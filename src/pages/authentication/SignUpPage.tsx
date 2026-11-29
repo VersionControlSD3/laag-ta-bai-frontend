@@ -12,8 +12,9 @@ import {
   EyeOffOutlineIcon,
   EyeOutlineIcon,
 } from '@/components/icons/ionicons'
-import { useAuth } from '@/features/auth/AuthContext'
+import { EmailTakenError, useAuth } from '@/features/auth/AuthContext'
 import { DevSignIn } from '@/features/auth/DevSignIn'
+import { getPasswordRules } from '@/features/auth/passwordRules'
 import { signInErrorMessage } from '@/features/auth/signInError'
 import { LOCALES, useLanguage, useT } from '@/i18n'
 import { nationalityOptions } from '@/lib/nationality'
@@ -265,6 +266,8 @@ export default function SignUpPage() {
   const focusEmailOnReturnRef = useRef(false)
   const [form, setForm] = useState({ displayName: '', email: '', dateOfBirth: '', nationality: '', password: '', confirmPassword: '', bio: '', acceptedTerms: false })
   const [error, setError] = useState<{ message: string } | null>(null)
+  // The email the API or Supabase reported as already registered (bug #16); cleared when it changes.
+  const [takenEmail, setTakenEmail] = useState<string | null>(null)
   const [confirmEmail, setConfirmEmail] = useState(false)
   const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
@@ -313,11 +316,7 @@ export default function SignUpPage() {
     const now = new Date()
     return new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())
   })()
-  const passwordRules = useMemo(() => [
-    [s.rules.length, form.password.length >= 8],
-    [s.rules.upper, /[A-Z]/.test(form.password)],
-    [s.rules.number, /\d/.test(form.password)],
-  ] as const, [form.password, s])
+  const passwordRules = useMemo(() => getPasswordRules(form.password, s.rules), [form.password, s])
   const passwordValid = passwordRules.every(([, valid]) => valid)
   const confirmValid = form.confirmPassword.length > 0 && form.password === form.confirmPassword
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
@@ -326,7 +325,8 @@ export default function SignUpPage() {
   const isUnderage = Boolean(form.dateOfBirth) && new Date(`${form.dateOfBirth}T00:00:00`) > maxBirthDate
   const fieldError = (message: string, id: string) => <span id={id} className="auth-field-error" role="alert">{message}</span>
   const nameInvalid = submitted && !form.displayName
-  const emailInvalid = submitted && !emailValid
+  const emailTaken = takenEmail !== null && takenEmail === form.email
+  const emailInvalid = (submitted && !emailValid) || emailTaken
   const birthDateInvalid = consentChecked && (!form.dateOfBirth || isUnderage)
   const passwordInvalid = submitted && !passwordValid
   const confirmationInvalid = submitted && !confirmValid
@@ -354,7 +354,13 @@ export default function SignUpPage() {
         navigate('/')
       }
     } catch (e) {
-      setError({ message: signInErrorMessage(e, t, t.auth.errors.signUpFailed) })
+      if (e instanceof EmailTakenError) {
+        setTakenEmail(form.email)
+        // The error sits on the email field, so send the traveller there (like a failed submit does).
+        requestAnimationFrame(() => emailInputRef.current?.focus())
+      } else {
+        setError({ message: signInErrorMessage(e, t, t.auth.errors.signUpFailed) })
+      }
     } finally {
       setBusy(false)
     }
@@ -469,7 +475,13 @@ export default function SignUpPage() {
                   <label className="auth-label block">{t.auth.fields.email} <span aria-hidden="true">*</span>
                     <input ref={emailInputRef} type="email" autoComplete="email" required value={form.email} onChange={(e) => update('email', e.target.value)} className={inputClass(emailInvalid)} aria-invalid={emailInvalid} aria-describedby={emailInvalid ? 'signup-email-error' : undefined} />
                   </label>
-                  {emailInvalid && fieldError(form.email ? t.auth.fields.emailInvalid : s.emailRequired, 'signup-email-error')}
+                  {emailTaken ? (
+                    <span id="signup-email-error" className="auth-field-error" role="alert">
+                      {s.emailTaken}{' '}
+                      <Link to="/login" className="font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-navy">{t.common.signIn}</Link>{' '}
+                      {s.emailTakenInstead}
+                    </span>
+                  ) : emailInvalid && fieldError(form.email ? t.auth.fields.emailInvalid : s.emailRequired, 'signup-email-error')}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {/* A div, not a <label>: the field holds both the text input and the calendar button. */}
