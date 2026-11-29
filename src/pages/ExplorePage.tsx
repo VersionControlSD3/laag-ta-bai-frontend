@@ -12,15 +12,16 @@ import {
 import { FeaturedLandmarkCard, LandmarkRow, LandmarkTile } from '@/components/LandmarkCard'
 import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { useGeolocation } from '@/hooks/useGeolocation'
-import { CATEGORY_LABELS } from '@/lib/format'
+import { useT } from '@/i18n'
+import { CATEGORIES } from '@/lib/format'
 
-const CATEGORIES = Object.keys(CATEGORY_LABELS) as LandmarkCategory[]
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy'
-const PRIVACY = 'Your coordinates are sent to our server only to sort nearby landmarks and verify scans.'
 
 export default function ExplorePage() {
   const geo = useGeolocation({ maximumAge: 0 })
   const { resolvedTheme } = usePreferences()
+  const t = useT()
+  const e = t.explore
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LandmarkCategory | undefined>()
   const [freeOnly, setFreeOnly] = useState(false)
@@ -77,11 +78,11 @@ export default function ExplorePage() {
           <div className="relative flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 rounded-full bg-ivory-surface/95 px-3 py-1.5 text-xs leading-4 font-semibold text-navy shadow-xs">
               <LocationOutlineIcon size={14} className="shrink-0 text-terracotta" />
-              Cebu, PH
+              {e.place}
             </span>
             <Link
               to="/archives"
-              aria-label="Saved landmarks"
+              aria-label={e.saved}
               className={`touch-target flex size-12 items-center justify-center rounded-full bg-ivory-surface/95 text-navy shadow-xs transition-transform active:scale-95 ${focus}`}
             >
               <BookmarkOutlineIcon size={20} />
@@ -90,10 +91,10 @@ export default function ExplorePage() {
 
           <div className="relative flex flex-col items-center gap-1 text-center text-on-navy">
             <h1 className="font-display text-[2.875rem] leading-[3.125rem] font-bold tracking-tight drop-shadow-xs">
-              Explore
+              {e.title}
             </h1>
             <p className="font-display text-lg leading-[1.375rem] italic text-on-navy/95 drop-shadow-xs">
-              Discover the heart of Cebu
+              {e.subtitle}
             </p>
           </div>
         </header>
@@ -103,12 +104,12 @@ export default function ExplorePage() {
           <div className="flex h-14 items-center gap-2 rounded-full border border-ivory-line bg-ivory-surface px-4 shadow-card focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy">
             <label className="flex min-w-0 flex-1 items-center gap-2.5">
               <SearchIcon size={18} className="shrink-0 text-terracotta" />
-              <span className="sr-only">Search landmarks</span>
+              <span className="sr-only">{e.search}</span>
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search landmarks"
+                placeholder={e.searchPlaceholder}
                 className="h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
               />
             </label>
@@ -121,11 +122,11 @@ export default function ExplorePage() {
               className={`flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-terracotta bg-terracotta-soft px-4 text-xs leading-4 font-bold whitespace-nowrap text-terracotta-ink transition-colors hover:bg-terracotta/20 ${focus}`}
             >
               <CameraOutlineIcon size={15} />
-              AI Mode
+              {e.aiMode}
             </Link>
-            <div className="flex items-center gap-2" role="group" aria-label="Quick filters">
+            <div className="flex items-center gap-2" role="group" aria-label={e.quickFilters}>
               <button type="button" onClick={() => setFreeOnly((v) => !v)} aria-pressed={freeOnly} className={chip(freeOnly)}>
-                Free entry
+                {e.freeEntry}
               </button>
               {CATEGORIES.map((c) => (
                 <button
@@ -135,7 +136,7 @@ export default function ExplorePage() {
                   aria-pressed={category === c}
                   className={chip(category === c)}
                 >
-                  {CATEGORY_LABELS[c]}
+                  {t.common.categories[c]}
                 </button>
               ))}
             </div>
@@ -144,25 +145,25 @@ export default function ExplorePage() {
       </div>
 
       {filtering ? (
-        <section className="flex flex-col gap-3 px-5" aria-label="Search results">
+        <section className="flex flex-col gap-3 px-5" aria-label={e.results}>
           {results.isPending ? (
-            <RowSkeletons label="Searching landmarks" />
+            <RowSkeletons label={e.searching} />
           ) : results.isError ? (
             <ErrorNotice onRetry={() => results.refetch()} />
           ) : results.data.length === 0 ? (
             <Notice
-              title="No matches"
+              title={e.noMatches}
               action={
                 <button
                   type="button"
                   onClick={clearFilters}
                   className={`touch-target self-start text-sm font-bold text-terracotta-ink underline ${focus}`}
                 >
-                  Clear filters
+                  {e.clearFilters}
                 </button>
               }
             >
-              Try another name, or clear the filters.
+              {e.noMatchesBody}
             </Notice>
           ) : (
             results.data.map((l) => <LandmarkRow key={l.id} landmark={l} />)
@@ -174,7 +175,7 @@ export default function ExplorePage() {
           {featured && (
             <section className="flex flex-col gap-2.5 px-5" aria-labelledby="today-title">
               <h2 id="today-title" className="font-display text-[1.625rem] leading-8 font-bold text-ink">
-                Today
+                {e.today}
               </h2>
               <FeaturedLandmarkCard landmark={featured} />
             </section>
@@ -197,40 +198,40 @@ export default function ExplorePage() {
           <section className="flex flex-col gap-3" aria-labelledby="nearby-title">
             <div className="px-5">
               <h2 id="nearby-title" className="font-display text-[1.625rem] leading-8 font-bold text-ink">
-                Nearby You
+                {e.nearby}
               </h2>
-              <p className="text-xs leading-4 text-ink-muted">Within a 5 km radius</p>
+              <p className="text-xs leading-4 text-ink-muted">{e.radius}</p>
             </div>
             <div className="px-5 empty:hidden">
               {geo.status === 'idle' && (
                 <Notice
-                  title="See what's near you"
+                  title={e.seeNear}
                   action={
                     <button
                       type="button"
                       onClick={geo.request}
                       className={`mt-1 h-12 w-full rounded-xl bg-navy px-6 text-sm font-bold tracking-[0.05em] text-on-navy uppercase shadow-navy active:bg-navy-pressed ${focus}`}
                     >
-                      Share location
+                      {e.shareLocation}
                     </button>
                   }
                 >
-                  Share your location to see where you are and sort landmarks by distance. {PRIVACY} Google Maps receives the map area you view.
+                  {e.rationale}
                 </Notice>
               )}
               {(geo.status === 'denied' || geo.status === 'unavailable') && (
                 <Notice
-                  title={geo.status === 'denied' ? 'Location is off' : "We couldn't find you"}
+                  title={geo.status === 'denied' ? e.locationOff : e.notFound}
                   action={<RetryButton onClick={geo.request} />}
                 >
                   {geo.status === 'denied'
-                    ? 'To see landmarks near you, allow location for Laag ta bAI in your browser or phone settings, then tap Try again.'
-                    : geo.error}
+                    ? e.deniedBody
+                    : geo.error && t.common.location[geo.error]}
                 </Notice>
               )}
               {geo.status === 'ready' && nearby.isError && <ErrorNotice onRetry={() => nearby.refetch()} />}
               {geo.status === 'ready' && nearby.data?.length === 0 && (
-                <Notice title="Nothing within 5 km">No heritage sites are close by yet. Browse the popular ones below.</Notice>
+                <Notice title={e.nothingNear}>{e.nothingNearBody}</Notice>
               )}
             </div>
             {(geo.status === 'locating' || (geo.status === 'ready' && nearby.isPending)) && <TileSkeletons />}
@@ -249,20 +250,20 @@ export default function ExplorePage() {
           <section className="flex flex-col gap-3 px-5" aria-labelledby="popular-title">
             <div className="flex items-center justify-between gap-2">
               <h2 id="popular-title" className="font-display text-[1.625rem] leading-8 font-bold text-ink">
-                Popular Landmarks
+                {e.popular}
               </h2>
               {popularLandmarks.length > 0 && (
                 <span className="font-mono text-xs leading-4 font-medium text-ink-muted">
-                  {popularLandmarks.length} {popularLandmarks.length === 1 ? 'spot' : 'spots'}
+                  {e.spots(popularLandmarks.length)}
                 </span>
               )}
             </div>
             {results.isPending ? (
-              <RowSkeletons label="Loading popular landmarks" />
+              <RowSkeletons label={e.loadingPopular} />
             ) : results.isError ? (
               <ErrorNotice onRetry={() => results.refetch()} />
             ) : popularLandmarks.length === 0 ? (
-              <Notice title="No landmarks yet">Check back soon.</Notice>
+              <Notice title={e.noLandmarks}>{e.checkBack}</Notice>
             ) : (
               <ul className="flex flex-col gap-3.5">
                 {popularLandmarks.map((l) => (
@@ -295,25 +296,28 @@ function Notice({ title, children, action, alert }: { title: string; children?: 
 }
 
 function RetryButton({ onClick }: { onClick: () => void }) {
+  const t = useT()
   return (
     <button type="button" onClick={onClick} className={`touch-target self-start text-sm font-bold text-terracotta-ink underline ${focus}`}>
-      Try again
+      {t.common.tryAgain}
     </button>
   )
 }
 
 function ErrorNotice({ onRetry }: { onRetry: () => void }) {
+  const e = useT().explore
   return (
-    <Notice alert title="Couldn't load landmarks" action={<RetryButton onClick={onRetry} />}>
-      Check your connection and try again.
+    <Notice alert title={e.loadFailed} action={<RetryButton onClick={onRetry} />}>
+      {e.checkConnection}
     </Notice>
   )
 }
 
 function TileSkeletons() {
+  const e = useT().explore
   return (
     <div role="status" className="flex gap-3.5 overflow-hidden px-5 pb-2">
-      <span className="sr-only">Loading nearby landmarks</span>
+      <span className="sr-only">{e.loadingNearby}</span>
       {[0, 1].map((i) => (
         <div
           key={i}

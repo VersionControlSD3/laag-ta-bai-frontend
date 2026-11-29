@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import type { LandmarkSummary } from '@/api/types'
 import { ArrowForwardIcon, LocationOutlineIcon, MapOutlineIcon, StarIcon } from '@/components/icons/ionicons'
-import { CATEGORY_LABELS, formatDistance, formatFee } from '@/lib/format'
+import { useT } from '@/i18n'
+import { formatDistance, formatFee } from '@/lib/format'
 
 export function LandmarkImage({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
   return src ? (
@@ -14,10 +15,11 @@ export function LandmarkImage({ src, alt, className }: { src: string | null; alt
 }
 
 export function Rating({ value }: { value: number }) {
+  const t = useT()
   return (
     <span className="flex items-center gap-1 text-xs leading-4 font-bold text-ink">
       <StarIcon size={10} className="text-terracotta" />
-      <span className="sr-only">Rated</span>
+      <span className="sr-only">{t.common.rated}</span>
       {value.toFixed(1)}
     </span>
   )
@@ -27,6 +29,7 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 /** Editorial "Today" spotlight card on Explore (Figma 638:10770). */
 export function FeaturedLandmarkCard({ landmark }: { landmark: LandmarkSummary }) {
+  const t = useT()
   return (
     <Link
       to={`/landmarks/${landmark.id}`}
@@ -38,15 +41,15 @@ export function FeaturedLandmarkCard({ landmark }: { landmark: LandmarkSummary }
         <div className="absolute inset-0 bg-linear-to-b from-ink/10 via-navy/30 to-navy/92" />
       </div>
       <span className="relative rounded-full bg-terracotta-ink px-3 py-1 text-xs leading-4 font-semibold text-on-navy">
-        {CATEGORY_LABELS[landmark.category] ?? landmark.category}
+        {t.common.categories[landmark.category] ?? landmark.category}
       </span>
       <div className="relative flex w-full flex-col gap-1">
         <h3 className="font-display text-2xl leading-7 font-bold text-on-navy">{landmark.name}</h3>
         <p className="flex items-center gap-1.5 font-mono text-xs leading-4 font-bold text-on-navy/95">
           <StarIcon size={12} className="shrink-0 text-gold" />
-          <span className="sr-only">Rated</span>
+          <span className="sr-only">{t.common.rated}</span>
           <span>
-            {landmark.rating.toFixed(1)} • {landmark.district} • {formatFee(landmark.admissionFee)}
+            {landmark.rating.toFixed(1)} • {landmark.district} • {formatFee(landmark.admissionFee, t.common.free)}
           </span>
         </p>
       </div>
@@ -58,6 +61,7 @@ export function FeaturedLandmarkCard({ landmark }: { landmark: LandmarkSummary }
  * Figma "LandmarkTile" (638:10783): 208 × 256 px editorial card for the Nearby You horizontal rail.
  */
 export function LandmarkTile({ landmark }: { landmark: LandmarkSummary }) {
+  const t = useT()
   return (
     <Link
       to={`/landmarks/${landmark.id}`}
@@ -74,14 +78,14 @@ export function LandmarkTile({ landmark }: { landmark: LandmarkSummary }) {
         </span>
         <span className="flex items-center gap-1 rounded-full bg-ivory-surface/95 px-2.5 py-1 font-mono text-[0.6875rem] leading-[0.875rem] font-bold text-terracotta-ink">
           <StarIcon size={11} className="shrink-0 text-terracotta" />
-          <span className="sr-only">Rated</span>
+          <span className="sr-only">{t.common.rated}</span>
           {landmark.rating.toFixed(1)}
         </span>
       </div>
       <div className="relative flex w-full flex-col gap-0.5">
         <p className="line-clamp-2 font-display text-xl leading-6 font-bold text-on-navy">{landmark.name}</p>
         <p className="truncate text-xs leading-4 font-medium text-on-navy/90">
-          {CATEGORY_LABELS[landmark.category] ?? landmark.category} · {formatFee(landmark.admissionFee)}
+          {t.common.categories[landmark.category] ?? landmark.category} · {formatFee(landmark.admissionFee, t.common.free)}
         </p>
       </div>
     </Link>
@@ -90,6 +94,7 @@ export function LandmarkTile({ landmark }: { landmark: LandmarkSummary }) {
 
 /** Figma "LandmarkRow" (638:10789): editorial card for Popular Landmarks and search results. */
 export function LandmarkRow({ landmark }: { landmark: LandmarkSummary }) {
+  const t = useT()
   const distance = formatDistance(landmark.distanceMeters)
   return (
     <Link
@@ -103,17 +108,17 @@ export function LandmarkRow({ landmark }: { landmark: LandmarkSummary }) {
         </div>
         <div className="relative flex w-full items-center justify-between gap-2">
           <span className="rounded-full bg-sage-soft/95 px-3 py-1 font-mono text-[0.6875rem] leading-[0.875rem] font-bold text-sage-deep">
-            {formatFee(landmark.admissionFee)}
+            {formatFee(landmark.admissionFee, t.common.free)}
           </span>
           <span className="flex items-center gap-1 rounded-full bg-ivory-surface/95 px-2.5 py-1 font-mono text-[0.6875rem] leading-[0.875rem] font-bold text-terracotta-ink">
             <StarIcon size={11} className="shrink-0 text-terracotta" />
-            <span className="sr-only">Rated</span>
+            <span className="sr-only">{t.common.rated}</span>
             {landmark.rating.toFixed(1)}
           </span>
         </div>
         <div className="relative flex w-full justify-end">
           <span className="rounded-lg bg-terracotta-ink px-2.5 py-1 text-[0.6875rem] leading-[0.875rem] font-bold text-on-navy">
-            {CATEGORY_LABELS[landmark.category] ?? landmark.category}
+            {t.common.categories[landmark.category] ?? landmark.category}
           </span>
         </div>
       </div>
@@ -129,12 +134,12 @@ export function LandmarkRow({ landmark }: { landmark: LandmarkSummary }) {
             </span>
           </p>
           <span className="flex shrink-0 items-center gap-1 text-xs leading-4 font-bold text-terracotta-ink">
-            Read story
+            {t.common.readStory}
             <ArrowForwardIcon size={12} />
           </span>
         </div>
         {landmark.visitingHours && (
-          <p className="font-mono text-[0.6875rem] leading-4 font-medium text-ink-muted">Hours · {landmark.visitingHours}</p>
+          <p className="font-mono text-[0.6875rem] leading-4 font-medium text-ink-muted">{t.common.hours(landmark.visitingHours)}</p>
         )}
       </div>
     </Link>

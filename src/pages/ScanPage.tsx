@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLandmarks, useScan } from '@/api/hooks'
-import type { ScanResult } from '@/api/types'
 import {
   ArrowBackIcon,
   CameraOutlineIcon,
@@ -14,6 +13,7 @@ import {
 import { LandmarkRow } from '@/components/LandmarkCard'
 import { ErrorMessage } from '@/components/StateMessage'
 import { useGeolocation } from '@/hooks/useGeolocation'
+import { useT } from '@/i18n'
 import { ACCEPTED_IMAGE_TYPES, MIN_LONG_SIDE, MIN_SHORT_SIDE, validateImage } from '@/lib/image'
 import { readJson, writeJson } from '@/lib/storage'
 import type { ScanMatchState } from '@/pages/LandmarkPage'
@@ -25,12 +25,6 @@ export const CAMERA_RATIONALE_KEY = 'camera-rationale-accepted'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-navy'
 const sheetFocus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy'
-
-const STATUS_COPY: Record<Exclude<ScanResult['status'], 'identified'>, string> = {
-  low_confidence: "I'm not quite sure what this is. Try again with the whole structure in frame and good light.",
-  not_nearby: "That looks like a landmark that isn't near you. Are you at one of these places instead?",
-  unrecognized: "I couldn't recognize this landmark. Retake the photo straight on, or pick a place below.",
-}
 
 function stopStream(stream: MediaStream | null, video: HTMLVideoElement | null) {
   if (stream) {
@@ -60,6 +54,8 @@ function isConstraintError(err: unknown): boolean {
 /** Scan-to-Story (SRS 3.1.1.1-3.1.1.2). Uses an embedded live camera stream with native file fallback. */
 export default function ScanPage() {
   const navigate = useNavigate()
+  const t = useT()
+  const s = t.scan
   const geo = useGeolocation()
   const scan = useScan()
   const suggested = useLandmarks({ limit: 4 })
@@ -191,7 +187,7 @@ export default function ScanPage() {
       scan.reset()
       const check = await validateImage(file)
       if (!check.ok) {
-        setValidationError(check.reason)
+        setValidationError(t.common.image[check.reason])
         return
       }
       setPreview((old) => {
@@ -211,7 +207,7 @@ export default function ScanPage() {
         },
       )
     },
-    [geo.coords?.lat, geo.coords?.lng, navigate, scan],
+    [geo.coords?.lat, geo.coords?.lng, navigate, scan, t.common.image],
   )
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -270,25 +266,25 @@ export default function ScanPage() {
       {/* Tropical Lagoon Lens Container */}
       <section
         data-palette="light"
-        aria-label="Camera viewfinder"
+        aria-label={s.viewfinder}
         className="relative -mb-5 flex flex-col gap-3 bg-linear-to-b from-navy-pressed via-navy to-navy-pressed px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-9 text-on-navy"
       >
         {/* Top bar: Back, Lens title, GPS toggle */}
         <header className="flex items-center justify-between gap-2">
           <Link
             to="/"
-            aria-label="Back to Explore"
+            aria-label={t.common.backToExplore}
             className={`touch-target flex size-12 shrink-0 items-center justify-center rounded-full text-on-navy transition-colors hover:bg-on-navy/10 ${focus}`}
           >
             <ArrowBackIcon size={20} />
           </Link>
           <h1 className="font-display text-lg leading-[1.375rem] font-bold tracking-tight text-terracotta-light">
-            Laag ta bAI Lens
+            {s.title}
           </h1>
           <button
             type="button"
             onClick={() => setShowGpsInfo((v) => !v)}
-            aria-label={gpsReady ? 'GPS location active' : 'GPS location options'}
+            aria-label={gpsReady ? s.gpsActive : s.gpsOptions}
             aria-expanded={showGpsInfo}
             className={`touch-target flex h-12 shrink-0 items-center justify-center rounded-full px-1 ${focus}`}
           >
@@ -298,7 +294,7 @@ export default function ScanPage() {
               }`}
             >
               {gpsReady ? <CheckmarkIcon size={13} className="shrink-0" /> : <LocationOutlineIcon size={14} className="shrink-0" />}
-              {gpsReady ? 'GPS on' : 'GPS off'}
+              {gpsReady ? s.gpsOn : s.gpsOff}
             </span>
           </button>
         </header>
@@ -306,14 +302,14 @@ export default function ScanPage() {
         {/* Viewfinder Frame */}
         <div className="relative h-[260px] w-full overflow-hidden rounded-3xl border border-on-navy/20 bg-ink sm:h-[300px]">
           {preview ? (
-            <img src={preview} alt="Your photo" className="size-full object-cover" />
+            <img src={preview} alt={s.yourPhoto} className="size-full object-cover" />
           ) : (
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              aria-label="Live camera viewfinder"
+              aria-label={s.liveViewfinder}
               className={`size-full object-cover transition-opacity ${
                 facingMode === 'user' ? '-scale-x-100' : ''
               } ${cameraState === 'ready' ? 'opacity-100' : 'opacity-0'}`}
@@ -341,12 +337,12 @@ export default function ScanPage() {
             <>
               <span className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-navy/90 px-3 py-1.5 text-[0.6875rem] leading-3.5 font-semibold text-on-navy backdrop-blur-xs">
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-sage motion-safe:animate-pulse" />
-                Live Camera
+                {s.liveBadge}
               </span>
               <button
                 type="button"
                 onClick={switchCamera}
-                aria-label="Switch camera"
+                aria-label={s.switchCamera}
                 className={`touch-target absolute top-2 right-2 flex size-12 items-center justify-center rounded-full bg-navy/85 text-on-navy shadow-sm backdrop-blur-xs transition-transform active:scale-95 ${focus}`}
               >
                 <CameraReverseOutlineIcon size={20} />
@@ -359,11 +355,11 @@ export default function ScanPage() {
             <button
               type="button"
               onClick={returnToLiveCamera}
-              aria-label="Return to live camera"
+              aria-label={s.returnToLive}
               className={`touch-target absolute top-2 left-2 flex h-12 items-center gap-1.5 rounded-full bg-navy/90 px-3.5 text-xs font-bold text-on-navy shadow-sm backdrop-blur-xs transition-transform active:scale-95 ${focus}`}
             >
               <CameraOutlineIcon size={16} />
-              Live camera
+              {s.liveCamera}
             </button>
           )}
 
@@ -372,7 +368,7 @@ export default function ScanPage() {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/90 px-6 text-center text-on-navy">
               <CameraOutlineIcon size={36} className="text-terracotta-light" />
               <p className="max-w-[260px] text-sm leading-5 font-medium text-on-navy/90">
-                Allow camera access to frame Cebu landmarks and match them with their stories.
+                {s.cameraRationale}
               </p>
               <button
                 type="button"
@@ -380,7 +376,7 @@ export default function ScanPage() {
                 className={`touch-target flex h-12 items-center justify-center gap-2 rounded-full bg-terracotta-ink px-5 text-sm font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 ${focus}`}
               >
                 <CameraOutlineIcon size={18} />
-                Start camera
+                {s.startCamera}
               </button>
             </div>
           )}
@@ -395,7 +391,7 @@ export default function ScanPage() {
                 aria-hidden
                 className="size-8 rounded-full border-2 border-on-navy/30 border-t-on-navy motion-safe:animate-spin"
               />
-              <p className="text-sm font-semibold">Starting built-in camera…</p>
+              <p className="text-sm font-semibold">{s.startingCamera}</p>
             </div>
           )}
 
@@ -404,7 +400,7 @@ export default function ScanPage() {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-ink/90 px-6 text-center text-on-navy">
               <ScanOutlineIcon size={40} className="text-terracotta-light" />
               <p className="max-w-[260px] text-sm leading-5 font-medium text-on-navy/90">
-                Built-in camera unavailable — upload a photo or pick a Cebu spot below.
+                {s.cameraUnavailable}
               </p>
             </div>
           )}
@@ -419,7 +415,7 @@ export default function ScanPage() {
                 aria-hidden
                 className="size-9 rounded-full border-2 border-on-navy/30 border-t-terracotta-light motion-safe:animate-spin"
               />
-              <p className="text-sm font-bold tracking-wide">Identifying landmark…</p>
+              <p className="text-sm font-bold tracking-wide">{s.identifying}</p>
             </div>
           )}
         </div>
@@ -433,7 +429,7 @@ export default function ScanPage() {
             className={`touch-target flex h-12 items-center justify-center gap-2 rounded-full bg-terracotta-ink px-4 text-sm font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 disabled:opacity-60 ${focus}`}
           >
             <CameraOutlineIcon size={18} />
-            Take photo
+            {s.takePhoto}
           </button>
           <button
             type="button"
@@ -442,7 +438,7 @@ export default function ScanPage() {
             className={`touch-target flex h-12 items-center justify-center gap-2 rounded-full border border-on-navy/30 bg-on-navy/15 px-4 text-sm font-bold text-on-navy transition-colors active:bg-on-navy/25 disabled:opacity-60 ${focus}`}
           >
             <ImageOutlineIcon size={18} />
-            Upload
+            {s.upload}
           </button>
         </div>
 
@@ -477,18 +473,15 @@ export default function ScanPage() {
               <div className="flex-1 text-xs leading-[1.125rem] text-ink-body">
                 {gpsReady ? (
                   <p>
-                    <strong className="font-bold text-ink">GPS verification is active.</strong> Your coordinates are sent to
-                    our server only to confirm you are at the landmark and sort nearby spots.
+                    <strong className="font-bold text-ink">{s.gpsActiveTitle}</strong> {s.gpsPrivacy}
                   </p>
                 ) : geo.status === 'denied' ? (
                   <p>
-                    <strong className="font-bold text-ink">Location is off.</strong> Allow location in browser settings to
-                    verify you are at the site, or keep scanning without GPS.
+                    <strong className="font-bold text-ink">{s.locationOffTitle}</strong> {s.locationOffBody}
                   </p>
                 ) : (
                   <p>
-                    <strong className="font-bold text-ink">Verify with GPS (optional).</strong> Your coordinates are sent to
-                    our server only to confirm you are at the landmark and sort nearby spots.
+                    <strong className="font-bold text-ink">{s.verifyTitle}</strong> {s.gpsPrivacy}
                   </p>
                 )}
               </div>
@@ -499,7 +492,7 @@ export default function ScanPage() {
                 onClick={geo.request}
                 className={`touch-target flex h-12 w-full items-center justify-center rounded-xl bg-navy px-4 text-xs font-bold tracking-[0.04em] text-on-navy uppercase active:bg-navy-pressed ${sheetFocus}`}
               >
-                {geo.status === 'denied' ? 'Try again' : 'Share location'}
+                {geo.status === 'denied' ? t.common.tryAgain : s.shareLocation}
               </button>
             )}
           </div>
@@ -516,11 +509,11 @@ export default function ScanPage() {
         {result && result.status !== 'identified' && (
           <section className="flex flex-col gap-3" aria-live="polite">
             <p className="rounded-2xl border border-ivory-line bg-ivory-deep/50 p-4 text-sm text-ink-body">
-              {STATUS_COPY[result.status]}
+              {s.status[result.status]}
             </p>
             {result.candidates && result.candidates.length > 0 ? (
               <>
-                <h2 className="font-display text-xl leading-7 font-bold text-ink">Closest landmarks</h2>
+                <h2 className="font-display text-xl leading-7 font-bold text-ink">{s.closest}</h2>
                 <ul className="flex flex-col gap-3">
                   {result.candidates.map((l) => (
                     <li key={l.id}>
@@ -531,7 +524,7 @@ export default function ScanPage() {
               </>
             ) : (
               <Link to="/" className={`touch-target inline-flex items-center justify-center text-sm font-bold text-terracotta-ink underline ${sheetFocus}`}>
-                Browse landmarks instead
+                {s.browse}
               </Link>
             )}
           </section>
@@ -541,11 +534,12 @@ export default function ScanPage() {
         {(!result || result.status === 'identified') && (
           <section className="flex flex-col gap-2.5" aria-labelledby="scan-overview-title">
             <h2 id="scan-overview-title" className="font-display text-xl leading-7 font-bold text-ink">
-              AI Overview
+              {s.overview}
             </h2>
             <p className="text-sm leading-5 text-ink-body">
-              Frame a Cebu landmark in the lens and tap <strong>Take photo</strong>, upload an image from your gallery, or
-              pick a Cebu spot below to read its story.
+              {s.overviewBefore}
+              <strong>{s.takePhoto}</strong>
+              {s.overviewAfter}
             </p>
             {suggested.data && suggested.data.length > 0 && (
               <ul className="mt-1 flex flex-col gap-3">

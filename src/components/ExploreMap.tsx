@@ -11,8 +11,8 @@ import {
 } from '@/components/icons/ionicons'
 import { LandmarkImage, Rating } from '@/components/LandmarkCard'
 import type { GeoState } from '@/hooks/useGeolocation'
+import { useT } from '@/i18n'
 import { env } from '@/lib/env'
-import { CATEGORY_LABELS } from '@/lib/format'
 import { loadGoogleMaps, MAPS_AUTH_FAILURE, type Bounds, type GoogleMap, type MapProjection } from '@/lib/googleMaps'
 
 const CEBU_CITY = { lat: 10.299, lng: 123.899 }
@@ -64,6 +64,7 @@ function frameLandmarks(map: GoogleMap, landmarks: LandmarkSummary[]) {
 
 export function ExploreMap({ hidden, landmarks, location, locating, locationStatus = 'idle', onRefreshLocation, theme }: ExploreMapProps) {
   const apiKey = env.googleMapsApiKey
+  const t = useT().explore.map
   const container = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const framed = useRef(false)
@@ -134,7 +135,7 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
     const pin = document.createElement('span')
     pin.className = 'pointer-events-none absolute h-9 w-8 -translate-x-1/2 -translate-y-full'
     pin.setAttribute('role', 'img')
-    pin.setAttribute('aria-label', 'Your current location')
+    pin.setAttribute('aria-label', t.you)
     const pinBody = document.createElement('span')
     pinBody.className = 'absolute bottom-1 left-1/2 grid size-7 -translate-x-1/2 -rotate-45 place-items-center rounded-t-full rounded-br-full rounded-bl-sm border-2 border-ivory-surface bg-danger shadow-md'
     const pinCenter = document.createElement('span')
@@ -157,7 +158,7 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
     overlay.setMap(view.map)
 
     return () => overlay.setMap(null)
-  }, [location, status, view])
+  }, [location, status, view, t.you])
 
   // Without a location (denied, unavailable or not shared yet), show every landmark once.
   useEffect(() => {
@@ -212,12 +213,12 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
   )
 
   return (
-    <section className="px-5" aria-label="Explore map" hidden={hidden}>
+    <section className="px-5" aria-label={t.label} hidden={hidden}>
       <div
         ref={frame}
         role={fullscreen ? 'dialog' : undefined}
         aria-modal={fullscreen || undefined}
-        aria-label={fullscreen ? 'Full-screen map' : undefined}
+        aria-label={fullscreen ? t.fullscreen : undefined}
         onKeyDown={trapFocus}
         className={`overflow-hidden bg-sage-soft ${fullscreen
           ? 'fixed inset-0 z-50 mx-auto h-dvh max-w-md'
@@ -229,26 +230,26 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
         )}
         {status !== 'ready' && (
           <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center bg-sage-soft px-4 text-center text-sm font-semibold text-sage-deep">
-            {status === 'loading' ? 'Loading map…' : 'Map unavailable'}
+            {status === 'loading' ? t.loading : t.unavailable}
           </p>
         )}
         <div className={`pointer-events-none absolute inset-x-3 flex items-start justify-between gap-3 ${fullscreen ? 'top-[max(0.75rem,env(safe-area-inset-top))]' : 'top-3'}`}>
           {status === 'ready' && locating ? (
             <p role="status" className="flex min-w-0 items-center gap-2 rounded-full bg-ivory-surface px-3 py-2 text-sm font-semibold text-ink shadow-md">
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-navy motion-safe:animate-pulse" />
-              Finding your location…
+              {t.finding}
             </p>
           ) : status === 'ready' && !location ? (
             <span className="flex items-center gap-1.5 rounded-full border border-ivory-line bg-ivory-surface/95 px-3 py-1.5 text-xs leading-4 font-semibold text-ink-body shadow-xs backdrop-blur-xs">
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-ink-muted" />
-              {locationStatus === 'denied' ? 'Location is off' : 'Location not shared'}
+              {locationStatus === 'denied' ? t.locationOff : t.notShared}
             </span>
           ) : <span />}
           {(ready || fullscreen) && (
             <button
               type="button"
               onClick={() => setFullscreen((v) => !v)}
-              aria-label={fullscreen ? 'Close full-screen map' : 'Open full-screen map'}
+              aria-label={fullscreen ? t.closeFullscreen : t.openFullscreen}
               className={mapButton}
             >
               {fullscreen ? <ContractOutlineIcon size={20} aria-hidden /> : <ExpandOutlineIcon size={20} aria-hidden />}
@@ -262,7 +263,7 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
               type="button"
               onClick={onRefreshLocation}
               disabled={locating}
-              aria-label="Refresh and center map on my location"
+              aria-label={t.recenter}
               className={`${mapButton} disabled:opacity-70`}
             >
               <LocateOutlineIcon size={20} aria-hidden />
@@ -283,6 +284,7 @@ function LandmarkPins({ view, landmarks, selectedId, onSelect }: {
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
+  const pinsLabel = useT().explore.map.pins
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
   // A new object on every overlay draw (zoom, resize) so the pins are re-projected.
   const [projection, setProjection] = useState<{ current?: MapProjection }>({})
@@ -290,7 +292,7 @@ function LandmarkPins({ view, landmarks, selectedId, onSelect }: {
   useEffect(() => {
     const element = document.createElement('div')
     element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', 'Landmarks on the map')
+    element.setAttribute('aria-label', pinsLabel)
     const overlay = new view.OverlayView()
     overlay.onAdd = () => {
       view.OverlayView.preventMapHitsAndGesturesFrom?.(element)
@@ -306,7 +308,7 @@ function LandmarkPins({ view, landmarks, selectedId, onSelect }: {
     }
     overlay.setMap(view.map)
     return () => overlay.setMap(null)
-  }, [view])
+  }, [view, pinsLabel])
 
   if (!layer) return null
   // The selected pin is drawn last so it sits on top of its neighbours.
@@ -342,6 +344,7 @@ function LandmarkPins({ view, landmarks, selectedId, onSelect }: {
 }
 
 function LandmarkPreview({ landmark, onClose }: { landmark: LandmarkSummary; onClose: () => void }) {
+  const t = useT()
   return (
     // Close sits in the corner so, at large text sizes, the details can wrap below the photo.
     <div className="relative flex flex-wrap items-center gap-3 rounded-2xl border border-ivory-line bg-ivory-surface p-3 pr-14 shadow-lg">
@@ -354,20 +357,20 @@ function LandmarkPreview({ landmark, onClose }: { landmark: LandmarkSummary; onC
           className={`text-base leading-6 font-bold wrap-break-word text-ink after:absolute after:inset-0 after:rounded-2xl ${focus}`}
         >
           {landmark.name}
-          <span className="sr-only">, view details</span>
+          <span className="sr-only">{t.explore.map.viewDetails}</span>
         </Link>
         <p className="flex flex-wrap items-center gap-x-2 text-xs leading-4 text-ink-muted">
           {landmark.district}
           <Rating value={landmark.rating} />
         </p>
         <span className="rounded-md bg-terracotta-soft px-2 py-1 text-[0.625rem] leading-[0.875rem] font-bold tracking-wide text-terracotta-ink uppercase">
-          {CATEGORY_LABELS[landmark.category]}
+          {t.common.categories[landmark.category] ?? landmark.category}
         </span>
       </div>
       <button
         type="button"
         onClick={onClose}
-        aria-label={`Close ${landmark.name} preview`}
+        aria-label={t.explore.map.closePreview(landmark.name)}
         className={`absolute top-1 right-1 z-10 flex size-12 items-center justify-center rounded-xl text-ink-muted ${focus}`}
       >
         <CloseOutlineIcon size={20} aria-hidden />
