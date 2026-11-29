@@ -11,9 +11,9 @@ import { mastery } from './messages/mastery'
 import { onboarding } from './messages/onboarding'
 import { profile } from './messages/profile'
 import { scan } from './messages/scan'
-import type { Language } from './types'
+import { isLanguage, type Language } from './types'
 
-export type { Language } from './types'
+export { isLanguage, type Language } from './types'
 
 const namespaces = { archives, auth, chat, common, explore, landmark, legal, mastery, onboarding, profile, scan }
 type Namespaces = typeof namespaces
@@ -31,9 +31,11 @@ export const LOCALES: Record<Language, string[]> = { en: ['en-PH'], ceb: ['ceb-P
 
 /** Messages for the current app language (Profile → Language). Works outside the provider too (English). */
 export function useT(): Messages {
-  return MESSAGES[useContext(PreferencesContext)?.language ?? 'en']
+  return MESSAGES[useLanguage()]
 }
 
+/** The app language, or English when there's no provider or the value isn't supported. */
 export function useLanguage(): Language {
-  return useContext(PreferencesContext)?.language ?? 'en'
+  const language = useContext(PreferencesContext)?.language
+  return isLanguage(language) ? language : 'en'
 }

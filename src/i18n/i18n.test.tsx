@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readJson, writeJson } from '@/lib/storage'
 import { routes } from '@/routes'
 import { mockFetch, renderRoutes } from '@/test/render'
@@ -73,5 +73,35 @@ describe('app language (ClickUp bug #13)', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'English' }))
     expect(await screen.findByText('Preferences')).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
+  })
+
+  it('falls back to English when the saved language is not supported', async () => {
+    writeJson('preferences', { onboarded: true, language: 'ceb-PH' })
+    renderRoutes(routes, '/')
+
+    expect(await screen.findByRole('heading', { name: 'Explore', level: 1 })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+  })
+
+  it("applies the account's saved language when a signed-in user's profile loads", async () => {
+    vi.restoreAllMocks()
+    writeJson('preferences', { onboarded: true, language: 'en' })
+    writeJson('dev-user', { id: 'local-dev-user', email: 'carlos@cebu.ph', displayName: 'Carlos M.' })
+    mockFetch((url) =>
+      url.pathname.endsWith('/v1/me')
+        ? { data: {
+            profile: { id: 'local-dev-user', displayName: 'Carlos M.', avatarUrl: null, nationality: null, bio: null, language: 'ceb', xp: 0, streakCount: 0, lastActiveDate: null, termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+            email: 'carlos@cebu.ph',
+            rank: { level: 1, title: 'Wanderer', xp: 0, currentLevelXp: 0, nextLevelXp: 100 },
+            stats: { visitedCount: 0, districtCoveragePercent: 0, streakCount: 0 },
+            badges: [],
+            recentVisits: [],
+          } }
+        : { data: [] },
+    )
+    renderRoutes(routes, '/')
+
+    expect(await screen.findByRole('heading', { name: 'Suroy', level: 1 })).toBeInTheDocument()
+    expect(readJson('preferences', { language: 'en' }).language).toBe('ceb')
   })
 })
