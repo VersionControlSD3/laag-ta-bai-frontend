@@ -20,6 +20,7 @@ export const scan = defineMessages(
     cameraUnavailable: 'Built-in camera unavailable — upload a photo or pick a Cebu spot below.',
     identifying: 'Identifying landmark…',
     takePhoto: 'Take photo',
+    takeAnotherPhoto: 'Take another photo',
     upload: 'Upload',
     gpsActiveTitle: 'GPS verification is active.',
     gpsPrivacy: 'Your coordinates are sent to our server only to confirm you are at the landmark and sort nearby spots.',
@@ -57,6 +58,7 @@ export const scan = defineMessages(
     cameraUnavailable: 'Dili magamit ang camera — mag-upload og litrato o pili og lugar sa Sugbo sa ubos.',
     identifying: 'Gi-ila ang landmark…',
     takePhoto: 'Kuhai og litrato',
+    takeAnotherPhoto: 'Kuhai og laing litrato',
     upload: 'I-upload',
     gpsActiveTitle: 'Aktibo ang pagsusi sa GPS.',
     gpsPrivacy:

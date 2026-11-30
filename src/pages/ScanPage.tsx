@@ -233,7 +233,21 @@ export default function ScanPage() {
   }
 
   const onTakePhoto = async () => {
-    if (!preview && cameraState === 'ready') {
+    if (preview) {
+      if (cameraState !== 'unavailable' && hasLiveCameraSupport()) {
+        returnToLiveCamera()
+        return
+      }
+      cameraInput.current?.click()
+      return
+    }
+
+    if (cameraState === 'prompt') {
+      startCamera()
+      return
+    }
+
+    if (cameraState === 'ready') {
       const video = videoRef.current
       const width = video?.videoWidth ?? 0
       const height = video?.videoHeight ?? 0
@@ -260,14 +274,27 @@ export default function ScanPage() {
 
   const result = scan.data
   const gpsReady = geo.status === 'ready'
+  const hasPostScanResult = Boolean(result && result.status !== 'identified')
+  const showResultsSheet = Boolean(
+    hasPostScanResult || validationError || scan.isError || showGpsInfo || cameraState === 'unavailable',
+  )
 
   return (
-    <div className="bleed-under-nav flex min-h-dvh flex-col bg-ivory-surface pb-[calc(var(--nav-clearance)+1.5rem)]">
+    <div
+      data-palette={showResultsSheet ? undefined : 'light'}
+      className={`bleed-under-nav flex min-h-dvh flex-col ${
+        showResultsSheet
+          ? 'bg-ivory-surface pb-[calc(var(--nav-clearance)+1.5rem)]'
+          : 'bg-linear-to-b from-navy-pressed via-navy to-navy-pressed'
+      }`}
+    >
       {/* Tropical Lagoon Lens Container */}
       <section
         data-palette="light"
         aria-label={s.viewfinder}
-        className="relative -mb-5 flex flex-col gap-3 bg-linear-to-b from-navy-pressed via-navy to-navy-pressed px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-9 text-on-navy"
+        className={`relative flex flex-col gap-3 bg-linear-to-b from-navy-pressed via-navy to-navy-pressed px-4 pt-[max(0.75rem,env(safe-area-inset-top))] text-on-navy ${
+          showResultsSheet ? '-mb-5 pb-9' : 'flex-1 pb-4'
+        }`}
       >
         {/* Top bar: Back, Lens title, GPS toggle */}
         <header className="flex items-center justify-between gap-2">
@@ -300,9 +327,13 @@ export default function ScanPage() {
         </header>
 
         {/* Viewfinder Frame */}
-        <div className="relative h-[260px] w-full overflow-hidden rounded-3xl border border-on-navy/20 bg-ink sm:h-[300px]">
+        <div
+          className={`relative flex w-full flex-col overflow-hidden rounded-3xl border border-on-navy/20 bg-ink ${
+            showResultsSheet ? 'h-[260px] sm:h-[300px]' : 'min-h-[300px] flex-1'
+          }`}
+        >
           {preview ? (
-            <img src={preview} alt={s.yourPhoto} className="size-full object-cover" />
+            <img src={preview} alt={s.yourPhoto} className="w-full flex-1 object-cover" />
           ) : (
             <video
               ref={videoRef}
@@ -310,7 +341,7 @@ export default function ScanPage() {
               playsInline
               muted
               aria-label={s.liveViewfinder}
-              className={`size-full object-cover transition-opacity ${
+              className={`w-full flex-1 object-cover transition-opacity ${
                 facingMode === 'user' ? '-scale-x-100' : ''
               } ${cameraState === 'ready' ? 'opacity-100' : 'opacity-0'}`}
             />
@@ -356,9 +387,9 @@ export default function ScanPage() {
               type="button"
               onClick={returnToLiveCamera}
               aria-label={s.returnToLive}
-              className={`touch-target absolute top-2 left-2 flex h-12 items-center gap-1.5 rounded-full bg-navy/90 px-3.5 text-xs font-bold text-on-navy shadow-sm backdrop-blur-xs transition-transform active:scale-95 ${focus}`}
+              className={`touch-target absolute top-2 left-2 flex h-12 items-center gap-1.5 rounded-full border border-on-navy/25 bg-navy/90 px-3.5 text-xs font-bold text-on-navy shadow-sm backdrop-blur-xs transition-transform active:scale-95 ${focus}`}
             >
-              <CameraOutlineIcon size={16} />
+              <ArrowBackIcon size={16} />
               {s.liveCamera}
             </button>
           )}
@@ -420,25 +451,25 @@ export default function ScanPage() {
           )}
         </div>
 
-        {/* Take photo & Upload controls */}
+        {/* Take photo / Take another photo & Upload controls */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => void onTakePhoto()}
             disabled={scan.isPending}
-            className={`touch-target flex h-12 items-center justify-center gap-2 rounded-full bg-terracotta-ink px-4 text-sm font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 disabled:opacity-60 ${focus}`}
+            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-terracotta-ink px-3 py-2 text-xs leading-4 font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm ${focus}`}
           >
-            <CameraOutlineIcon size={18} />
-            {s.takePhoto}
+            <CameraOutlineIcon size={18} className="shrink-0" />
+            <span>{preview ? s.takeAnotherPhoto : s.takePhoto}</span>
           </button>
           <button
             type="button"
             onClick={() => galleryInput.current?.click()}
             disabled={scan.isPending}
-            className={`touch-target flex h-12 items-center justify-center gap-2 rounded-full border border-on-navy/30 bg-on-navy/15 px-4 text-sm font-bold text-on-navy transition-colors active:bg-on-navy/25 disabled:opacity-60 ${focus}`}
+            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-on-navy/30 bg-on-navy/15 px-3 py-2 text-xs leading-4 font-bold text-on-navy transition-colors active:bg-on-navy/25 disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm ${focus}`}
           >
-            <ImageOutlineIcon size={18} />
-            {s.upload}
+            <ImageOutlineIcon size={18} className="shrink-0" />
+            <span>{s.upload}</span>
           </button>
         </div>
 
@@ -461,98 +492,100 @@ export default function ScanPage() {
         />
       </section>
 
-      {/* Overlapping Bottom Sheet */}
-      <div className="relative z-10 flex flex-1 flex-col gap-4 rounded-t-3xl bg-ivory-surface px-5 pt-3.5">
-        <div aria-hidden className="mx-auto h-1 w-9 rounded-full bg-ivory-line" />
+      {/* Post-Scan & Fallback Bottom Sheet (hidden while actively framing in live camera) */}
+      {showResultsSheet && (
+        <div className="relative z-10 flex flex-1 flex-col gap-4 rounded-t-3xl bg-ivory-surface px-5 pt-3.5">
+          <div aria-hidden className="mx-auto h-1 w-9 rounded-full bg-ivory-line" />
 
-        {/* Opt-in GPS rationale card */}
-        {(geo.status !== 'ready' || showGpsInfo) && (
-          <div className="flex flex-col gap-2 rounded-2xl border border-ivory-line bg-ivory-deep/60 px-4 py-3">
-            <div className="flex items-start gap-2.5">
-              <LocationOutlineIcon size={18} className="mt-0.5 shrink-0 text-navy" />
-              <div className="flex-1 text-xs leading-[1.125rem] text-ink-body">
-                {gpsReady ? (
-                  <p>
-                    <strong className="font-bold text-ink">{s.gpsActiveTitle}</strong> {s.gpsPrivacy}
-                  </p>
-                ) : geo.status === 'denied' ? (
-                  <p>
-                    <strong className="font-bold text-ink">{s.locationOffTitle}</strong> {s.locationOffBody}
-                  </p>
-                ) : (
-                  <p>
-                    <strong className="font-bold text-ink">{s.verifyTitle}</strong> {s.gpsPrivacy}
-                  </p>
-                )}
+          {/* Opt-in GPS rationale card */}
+          {(geo.status !== 'ready' || showGpsInfo) && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-ivory-line bg-ivory-deep/60 px-4 py-3">
+              <div className="flex items-start gap-2.5">
+                <LocationOutlineIcon size={18} className="mt-0.5 shrink-0 text-navy" />
+                <div className="flex-1 text-xs leading-[1.125rem] text-ink-body">
+                  {gpsReady ? (
+                    <p>
+                      <strong className="font-bold text-ink">{s.gpsActiveTitle}</strong> {s.gpsPrivacy}
+                    </p>
+                  ) : geo.status === 'denied' ? (
+                    <p>
+                      <strong className="font-bold text-ink">{s.locationOffTitle}</strong> {s.locationOffBody}
+                    </p>
+                  ) : (
+                    <p>
+                      <strong className="font-bold text-ink">{s.verifyTitle}</strong> {s.gpsPrivacy}
+                    </p>
+                  )}
+                </div>
               </div>
+              {!gpsReady && (
+                <button
+                  type="button"
+                  onClick={geo.request}
+                  className={`touch-target flex h-12 w-full items-center justify-center rounded-xl bg-navy px-4 text-xs font-bold tracking-[0.04em] text-on-navy uppercase active:bg-navy-pressed ${sheetFocus}`}
+                >
+                  {geo.status === 'denied' ? t.common.tryAgain : s.shareLocation}
+                </button>
+              )}
             </div>
-            {!gpsReady && (
-              <button
-                type="button"
-                onClick={geo.request}
-                className={`touch-target flex h-12 w-full items-center justify-center rounded-xl bg-navy px-4 text-xs font-bold tracking-[0.04em] text-on-navy uppercase active:bg-navy-pressed ${sheetFocus}`}
-              >
-                {geo.status === 'denied' ? t.common.tryAgain : s.shareLocation}
-              </button>
-            )}
-          </div>
-        )}
+          )}
 
-        {validationError && (
-          <p role="alert" className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
-            {validationError}
-          </p>
-        )}
-        {scan.isError && <ErrorMessage error={scan.error} />}
-
-        {/* Scan fallback results */}
-        {result && result.status !== 'identified' && (
-          <section className="flex flex-col gap-3" aria-live="polite">
-            <p className="rounded-2xl border border-ivory-line bg-ivory-deep/50 p-4 text-sm text-ink-body">
-              {s.status[result.status]}
+          {validationError && (
+            <p role="alert" className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+              {validationError}
             </p>
-            {result.candidates && result.candidates.length > 0 ? (
-              <>
-                <h2 className="font-display text-xl leading-7 font-bold text-ink">{s.closest}</h2>
-                <ul className="flex flex-col gap-3">
-                  {result.candidates.map((l) => (
+          )}
+          {scan.isError && <ErrorMessage error={scan.error} />}
+
+          {/* Scan fallback results */}
+          {result && result.status !== 'identified' && (
+            <section className="flex flex-col gap-3" aria-live="polite">
+              <p className="rounded-2xl border border-ivory-line bg-ivory-deep/50 p-4 text-sm text-ink-body">
+                {s.status[result.status]}
+              </p>
+              {result.candidates && result.candidates.length > 0 ? (
+                <>
+                  <h2 className="font-display text-xl leading-7 font-bold text-ink">{s.closest}</h2>
+                  <ul className="flex flex-col gap-3">
+                    {result.candidates.map((l) => (
+                      <li key={l.id}>
+                        <LandmarkRow landmark={l} />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <Link to="/" className={`touch-target inline-flex items-center justify-center text-sm font-bold text-terracotta-ink underline ${sheetFocus}`}>
+                  {s.browse}
+                </Link>
+              )}
+            </section>
+          )}
+
+          {/* Default AI Overview & Cebu Spots */}
+          {(!result || result.status === 'identified') && (
+            <section className="flex flex-col gap-2.5" aria-labelledby="scan-overview-title">
+              <h2 id="scan-overview-title" className="font-display text-xl leading-7 font-bold text-ink">
+                {s.overview}
+              </h2>
+              <p className="text-sm leading-5 text-ink-body">
+                {s.overviewBefore}
+                <strong>{s.takePhoto}</strong>
+                {s.overviewAfter}
+              </p>
+              {suggested.data && suggested.data.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-3">
+                  {suggested.data.map((l) => (
                     <li key={l.id}>
                       <LandmarkRow landmark={l} />
                     </li>
                   ))}
                 </ul>
-              </>
-            ) : (
-              <Link to="/" className={`touch-target inline-flex items-center justify-center text-sm font-bold text-terracotta-ink underline ${sheetFocus}`}>
-                {s.browse}
-              </Link>
-            )}
-          </section>
-        )}
-
-        {/* Default AI Overview & Cebu Spots */}
-        {(!result || result.status === 'identified') && (
-          <section className="flex flex-col gap-2.5" aria-labelledby="scan-overview-title">
-            <h2 id="scan-overview-title" className="font-display text-xl leading-7 font-bold text-ink">
-              {s.overview}
-            </h2>
-            <p className="text-sm leading-5 text-ink-body">
-              {s.overviewBefore}
-              <strong>{s.takePhoto}</strong>
-              {s.overviewAfter}
-            </p>
-            {suggested.data && suggested.data.length > 0 && (
-              <ul className="mt-1 flex flex-col gap-3">
-                {suggested.data.map((l) => (
-                  <li key={l.id}>
-                    <LandmarkRow landmark={l} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-      </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
     </div>
   )
 }
