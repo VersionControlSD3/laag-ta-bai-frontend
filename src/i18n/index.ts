@@ -4,6 +4,7 @@ import { archives } from './messages/archives'
 import { auth } from './messages/auth'
 import { chat } from './messages/chat'
 import { common } from './messages/common'
+import { commute } from './messages/commute'
 import { explore } from './messages/explore'
 import { landmark } from './messages/landmark'
 import { legal } from './messages/legal'
@@ -15,7 +16,7 @@ import { isLanguage, type Language } from './types'
 
 export { isLanguage, type Language } from './types'
 
-const namespaces = { archives, auth, chat, common, explore, landmark, legal, mastery, onboarding, profile, scan }
+const namespaces = { archives, auth, chat, common, commute, explore, landmark, legal, mastery, onboarding, profile, scan }
 type Namespaces = typeof namespaces
 
 export type Messages = { [K in keyof Namespaces]: Namespaces[K]['en'] }

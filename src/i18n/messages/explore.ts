@@ -52,6 +52,7 @@ export const explore = defineMessages(
       pins: 'Landmarks on the map',
       viewDetails: ', view details',
       closePreview: (name: string) => `Close ${name} preview`,
+      localCommute: 'Local Commute',
     },
   },
   {
@@ -105,6 +106,7 @@ export const explore = defineMessages(
       pins: 'Mga landmark sa mapa',
       viewDetails: ', tan-awa ang detalye',
       closePreview: (name: string) => `Sirad-i ang preview sa ${name}`,
+      localCommute: 'Lokal nga Sakay',
     },
   },
 )

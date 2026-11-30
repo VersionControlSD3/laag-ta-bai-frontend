@@ -250,7 +250,7 @@ Built in `src/pages/ExplorePage.tsx`, `src/components/LandmarkCard.tsx` and `src
 
 - **Hero banner.** Full-bleed Cebu photo (`LoginDay.webp` in light mode, `LoginNight.webp` in dark mode) with `from-navy/65 via-navy/25 to-terracotta/50` scrim and `data-palette="light"`. Top row: `Cebu, PH` pill (`bg-ivory-surface/95 text-navy`, coral pin icon) and `Saved landmarks` button (`→ /archives`). Centred `font-display` `Explore` heading and italic `Discover the heart of Cebu` subtitle in `text-on-navy`.
 - **Overlapping search bar & quick filter strip.** 56 px pill search bar (`rounded-full`, `bg-ivory-surface`, `shadow-card`, `-mt-7` overlap) with `rem`-scaled `placeholder="Search landmarks"`, followed by a horizontal `.no-scrollbar` strip containing the coral `AI Mode` link (`→ /scan`, outside the filter group) and the `Quick filters` button group (`Free entry` + categories).
-- **Section order.** `Today` → `Explore map` (`rounded-3xl`, `h-44` preview with full-screen expand, landmark pins, and `Location not shared` / `Location is off` pill) → `Nearby You` (`Within a 5 km radius`) → `Popular Landmarks` (starts after the `Today` spotlight when multiple landmarks exist).
+- **Section order.** `Today` → `Explore map` (`rounded-3xl`, `h-44` preview with full-screen expand, landmark pins, `Location not shared` / `Location is off` pill, and floating `Local Commute →` pill linking to `/commute`) → `Nearby You` (`Within a 5 km radius`) → `Popular Landmarks` (starts after the `Today` spotlight when multiple landmarks exist).
 - **`FeaturedLandmarkCard` (Today spotlight).** 240 px (`h-60`) `rounded-3xl` full-photo card with `data-palette="light"`, `from-ink/10 via-navy/30 to-navy/92` scrim, top-left `bg-terracotta-ink text-on-navy` category pill (WCAG AA ≥ 4.5:1), `font-display` 24/28 title, and `font-mono` rating (`text-gold` star) · district · fee metadata.
 - **`LandmarkTile` (Nearby You rail).** 208 × 256 px (`w-52 h-64`) `rounded-3xl` photo card with `data-palette="light"`, `from-terracotta/20 via-navy/25 to-navy/92` scrim, top distance/district pill (`bg-ivory-surface/95 text-navy`) and rating pill (`bg-ivory-surface/95 text-terracotta-ink`), bottom 2-line `font-display` title and category · fee caption.
 - **`LandmarkRow` (Popular Landmarks & search results).** Full-width `rounded-3xl` `bg-ivory-surface` card with a 192 px (`h-48`) photo header (`bg-sage-soft/95 text-sage-deep` fee pill, `bg-ivory-surface/95 text-terracotta-ink` rating pill, bottom-right `bg-terracotta-ink text-on-navy` category tag) and a `p-4` details body (`font-display` 24/28 title, coral pin + district/distance, `Read story →` in `terracotta-ink`, and `Hours · {visitingHours}` in `font-mono`).
@@ -422,7 +422,7 @@ Figma section *05 · Landmark Story & AI Guide Chat* (`558:3329`).
   - a `sage-soft` "Landmark matched · 97 %" pill (scans only);
   - the `font-display` 30 px title;
   - rating and opening hours;
-  - a `sage-soft` district pill;
+  - a `sage-soft` district pill with an inline `Commute →` badge (`bg-ivory-surface text-sage-deep`, `BusOutlineIcon` + `ArrowForwardIcon`) linking to `/commute`;
   - About, with a Listen button for narration;
   - three `ivory-deep` fact tiles (`font-mono` values);
   - the outlined "Ask bAI, your guide" pill;
@@ -457,6 +457,20 @@ Figma section *05 · Landmark Story & AI Guide Chat* (`558:3329`).
   - The composer card uses `shadow-card`.
   - The camera opens Scan, since `/v1/chat` takes text only.
   - Send is a 38 px `navy` disc in a 48 px target; it's `ivory-deep` while empty.
+
+### Local Commute (#47, `/commute`)
+
+Built in `src/pages/LocalCommutePage.tsx` (`/commute`, frames `326:937` / `325:429`, entry points on `653:5770` / `653:5549`, `653:5991` / `653:6260`, and `653:6073` / `653:6342`):
+
+- **Header & background.** `TopNavbar` (`Local Commute`, centered title with back button; BottomNav hidden as a pushed screen) over a vertical `bg-linear-to-b from-ivory to-ivory-deep` surface.
+- **Route Finder.** `rounded-2xl` `bg-ivory-surface` card (`border-ivory-line`, `shadow-card`) with a vertical origin-to-destination rail (`bg-navy` dot, dashed `border-line-strong` connector, `terracotta` `LocationIcon`), two `bg-ivory` `rounded-xl` input fields (`From` defaulting to `Dumlog, Talisay City` and `To` defaulting to `Magellan's Cross` or the navigated landmark's name), and a 48 px lagoon `Find Route` button (`bg-navy text-on-navy shadow-navy`, `CompassOutlineIcon`).
+- **Suggested Route.** `text-2xl` `Suggested Route` heading + `Cheapest way there · no transfers` subtitle, followed by a `rounded-2xl` `bg-ivory-surface` summary card showing `Travel Time` (`45 min`), `Total Fare` (`₱25.00`), and `Walking` (`650 m`) in `font-mono`, an `ivory-line` divider, and a 3-step vertical timeline (`FootstepsIcon` walk to highway, `BusOutlineIcon` ride a jeepney to Colon, `LocationIcon` walk to destination).
+- **Modes of Transport.** Four `rounded-2xl` `bg-ivory-surface` cards with `48 × 48` `bg-sage-soft text-sage-deep` `rounded-xl` icon tiles and `bg-navy-soft text-navy` monospace fare tags:
+  - **Jeepney** (`BusOutlineIcon`, `₱25.00 / pax`, recommended with `border-[1.5px] border-navy` and `BEST FOR THIS TRIP` `terracotta-ink` eyebrow);
+  - **Tricycle** (`BicycleOutlineIcon`, `₱20.00 / pax`);
+  - **E-Bike / E-Trike** (`FlashOutlineIcon`, `₱15.00 min`);
+  - **Taxi / Grab** (`CarOutlineIcon`, `₱180.00 - ₱220.00`).
+- **Daily Tips.** Horizontal `.no-scrollbar` rail of `w-62` (`248 px`) `rounded-2xl` `bg-ivory-surface` cards with `40 × 40` `bg-terracotta-soft text-terracotta-ink` icon discs (`WalletOutlineIcon` `"Barya"`, `HandLeftOutlineIcon` `"Lugar lang!"`, `ChatbubbleEllipsesIcon` `"Pila plete?"`), italic `terracotta-ink` English meaning, and practical local tip copy.
 
 ## Assets
 
