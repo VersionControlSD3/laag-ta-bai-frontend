@@ -63,7 +63,7 @@ export default function LandmarkPage() {
   if (!landmark) {
     const notFound = query.error instanceof ApiError && query.error.status === 404
     return (
-      <div className="min-h-dvh bg-ivory">
+      <div className="mx-auto min-h-dvh max-w-md bg-ivory">
         <TopNavbar title={l.details} />
         {query.isPending ? (
           <Skeleton />
@@ -98,7 +98,7 @@ export default function LandmarkPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ivory">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-ivory">
       <article className="flex flex-1 flex-col">
         <div className="relative h-80 shrink-0 overflow-hidden bg-sage-soft">
           <LandmarkImage src={landmark.imageUrl} alt={l.photoOf(landmark.name)} className="absolute inset-0 size-full" />
