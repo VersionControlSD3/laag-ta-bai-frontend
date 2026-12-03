@@ -13,6 +13,7 @@ import {
   CheckmarkIcon,
   ChevronDownOutlineIcon,
   LocationIcon,
+  LocationOutlineIcon,
   PauseIcon,
   ShareSocialOutlineIcon,
   StarIcon,
@@ -28,8 +29,11 @@ import { useT } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { formatFee } from '@/lib/format'
 
-/** Set by ScanPage when it navigates here after a match. */
-export type ScanMatchState = { confidence: number }
+/**
+ * Set by ScanPage when it navigates here after a match. `remote` is true when the scan was not
+ * made inside the landmark's geofence (internet or gallery photo, GPS off, away from the site).
+ */
+export type ScanMatchState = { confidence: number; remote?: boolean }
 
 const NO_STORY = { about: '', significance: '', architecture: '', trivia: '' }
 const disc = `flex size-12 items-center justify-center rounded-full ${focus}`
@@ -136,6 +140,15 @@ export default function LandmarkPage() {
           {match && (
             <p className={`self-start rounded-full bg-sage-soft px-3 py-1 font-mono text-sage-deep ${micro}`}>
               {l.matched(Math.round(match.confidence * 100))}
+            </p>
+          )}
+          {match?.remote && (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-ivory-line bg-ivory-deep px-3.5 py-2.5 text-xs leading-[1.125rem] text-ink-body"
+            >
+              <LocationOutlineIcon size={16} aria-hidden className="mt-px shrink-0 text-navy" />
+              <span>{l.remoteScan}</span>
             </p>
           )}
           <h1 className="font-display text-3xl font-bold tracking-[-0.01em] text-ink">{landmark.name}</h1>

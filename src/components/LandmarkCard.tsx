@@ -92,8 +92,11 @@ export function LandmarkTile({ landmark }: { landmark: LandmarkSummary }) {
   )
 }
 
-/** Figma "LandmarkRow" (638:10789): editorial card for Popular Landmarks and search results. */
-export function LandmarkRow({ landmark }: { landmark: LandmarkSummary }) {
+/**
+ * Figma "LandmarkRow" (638:10789): editorial card for Popular Landmarks and search results.
+ * `badge` adds a pill over the photo, e.g. "85 m away" on scan suggestions.
+ */
+export function LandmarkRow({ landmark, badge }: { landmark: LandmarkSummary; badge?: string }) {
   const t = useT()
   const distance = formatDistance(landmark.distanceMeters)
   return (
@@ -116,7 +119,13 @@ export function LandmarkRow({ landmark }: { landmark: LandmarkSummary }) {
             {landmark.rating.toFixed(1)}
           </span>
         </div>
-        <div className="relative flex w-full justify-end">
+        <div className={`relative flex w-full items-end gap-2 ${badge ? 'justify-between' : 'justify-end'}`}>
+          {badge && (
+            <span className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 font-mono text-[0.6875rem] leading-[0.875rem] font-bold text-on-navy">
+              <LocationOutlineIcon size={11} aria-hidden className="shrink-0" />
+              {badge}
+            </span>
+          )}
           <span className="rounded-lg bg-terracotta-ink px-2.5 py-1 text-[0.6875rem] leading-[0.875rem] font-bold text-on-navy">
             {t.common.categories[landmark.category] ?? landmark.category}
           </span>
