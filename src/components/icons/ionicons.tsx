@@ -543,3 +543,64 @@ export const ContractOutlineIcon = icon(
 export const FlagIcon = icon(
   <path fill="currentColor" d="M80 480a16 16 0 01-16-16V68.13a24 24 0 0111.9-20.72C88 40.38 112.38 32 160 32c37.21 0 78.83 14.71 115.55 27.68C305.12 70.13 333.05 80 352 80a183.84 183.84 0 0071-14.5 18 18 0 0125 16.58v219.36a20 20 0 01-12 18.31c-8.71 3.81-40.51 16.25-84 16.25-24.14 0-54.38-7.14-86.39-14.71C229.63 312.79 192.43 304 160 304c-36.87 0-55.74 5.58-64 9.11V464a16 16 0 01-16 16z" />,
 )
+
+export const BusOutlineIcon = icon(
+  <>
+    <rect {...stroke} x="80" y="112" width="352" height="192" rx="32" ry="32" />
+    <rect {...stroke} x="80" y="304" width="352" height="128" rx="32" ry="32" />
+    <path {...stroke} d="M400 112H112a32.09 32.09 0 01-32-32v0a32.09 32.09 0 0132-32h288a32.09 32.09 0 0132 32v0a32.09 32.09 0 01-32 32zM144 432v22a10 10 0 01-10 10h-28a10 10 0 01-10-10v-22zm272 0v22a10 10 0 01-10 10h-28a10 10 0 01-10-10v-22z" />
+    <circle {...stroke} cx="368" cy="368" r="16" />
+    <circle {...stroke} cx="144" cy="368" r="16" />
+    <path {...stroke} d="M256 112v192M80 80v288M432 80v288" />
+  </>,
+)
+
+export const BicycleOutlineIcon = icon(
+  <>
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeMiterlimit={10}
+      strokeWidth={32}
+      d="M388 288a76 76 0 1076 76 76.24 76.24 0 00-76-76zM124 288a76 76 0 1076 76 76.24 76.24 0 00-76-76z"
+    />
+    <path {...stroke} d="M256 360v-86l-64-42 80-88 40 72h56" />
+    <path fill="currentColor" d="M320 136a31.89 31.89 0 0032-32.1A31.55 31.55 0 00320.2 72a32 32 0 10-.2 64z" />
+  </>,
+)
+
+export const FlashOutlineIcon = icon(
+  <path {...stroke} d="M315.27 33L96 304h128l-31.51 173.23a2.36 2.36 0 002.33 2.77h0a2.36 2.36 0 001.89-.95L416 208H288l31.66-173.25a2.45 2.45 0 00-2.44-2.75h0a2.42 2.42 0 00-1.95 1z" />,
+)
+
+export const CarOutlineIcon = icon(
+  <>
+    <path
+      {...stroke}
+      d="M80 224l37.78-88.15C123.93 121.5 139.6 112 157.11 112h197.78c17.51 0 33.18 9.5 39.33 23.85L432 224v144H80zM80 224h352M112 368v32H80v-32M432 368v32h-32v-32"
+    />
+    <circle {...stroke} cx="144" cy="288" r="16" />
+    <circle {...stroke} cx="368" cy="288" r="16" />
+  </>,
+)
+
+export const WalletOutlineIcon = icon(
+  <>
+    <rect {...stroke} x="48" y="144" width="416" height="288" rx="48" ry="48" />
+    <path {...stroke} d="M411.36 144v-30A50 50 0 00352 64.9L88.64 109.85A50 50 0 0048 159v49" />
+    <path fill="currentColor" d="M368 320a32 32 0 1132-32 32 32 0 01-32 32z" />
+  </>,
+)
+
+export const HandLeftOutlineIcon = icon(
+  <>
+    <path
+      {...stroke}
+      d="M80 320V144a32 32 0 0132-32h0a32 32 0 0132 32v112M144 256V80a32 32 0 0132-32h0a32 32 0 0132 32v160M208 240V48a32 32 0 0132-32h0a32 32 0 0132 32v192M272 241V96a32 32 0 0132-32h0a32 32 0 0132 32v224"
+    />
+    <path
+      {...stroke}
+      d="M80 320c0 117.4 64 176 152 176s123.71-39.6 144-88l52.71-144c6.66-18.05 3.64-34.79-11.87-43.6h0c-15.52-8.82-35.91-4.28-44.31 11.68L336 320"
+    />
+  </>,
+)

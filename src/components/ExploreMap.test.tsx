@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { LandmarkSummary } from '@/api/types'
 
@@ -108,7 +108,7 @@ it('loads once, draws the permitted location, and falls back if Google rejects a
 
   const onRefreshLocation = vi.fn()
   const props = { ...baseProps, onRefreshLocation, theme: 'dark' as const }
-  const { rerender } = render(<ExploreMap {...props} />)
+  const { rerender } = render(<ExploreMap {...props} />, { wrapper: MemoryRouter })
   expect(screen.getByRole('status')).toHaveTextContent('Loading map')
 
   const script = document.querySelector<HTMLScriptElement>('script[src^="https://maps.googleapis.com/maps/api/js?"]')

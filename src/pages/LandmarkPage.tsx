@@ -4,8 +4,10 @@ import { ApiError } from '@/api/client'
 import { useCheckIn, useLandmark } from '@/api/hooks'
 import {
   ArrowBackIcon,
+  ArrowForwardIcon,
   BookmarkIcon,
   BookmarkOutlineIcon,
+  BusOutlineIcon,
   CameraIcon,
   ChatbubbleIcon,
   CheckmarkIcon,
@@ -146,10 +148,21 @@ export default function LandmarkPage() {
             <span aria-hidden>·</span>
             <span>{l.open(landmark.visitingHours)}</span>
           </p>
-          <p className="flex items-center gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 text-sm text-sage-deep">
-            <LocationIcon size={16} className="shrink-0 text-terracotta-ink" />
-            {landmark.district}
-          </p>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 text-sm text-sage-deep">
+            <p className="flex min-w-0 items-center gap-2">
+              <LocationIcon size={16} className="shrink-0 text-terracotta-ink" />
+              <span className="truncate">{landmark.district}</span>
+            </p>
+            <Link
+              to="/commute"
+              state={{ to: landmark.name }}
+              className={`relative flex shrink-0 items-center gap-1 rounded-full bg-ivory-surface px-2 py-1 text-[0.6875rem] leading-[0.875rem] font-semibold text-sage-deep before:absolute before:-inset-y-3.5 before:-inset-x-1 before:min-h-12 before:min-w-12 ${focus}`}
+            >
+              <BusOutlineIcon size={12} aria-hidden />
+              <span>{l.commute}</span>
+              <ArrowForwardIcon size={11} aria-hidden />
+            </Link>
+          </div>
 
           <section aria-labelledby="about-title" className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">

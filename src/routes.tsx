@@ -12,6 +12,7 @@ import SplashScreenPage from '@/pages/SplashScreenPage'
 // instead of animating into a Suspense spinner.
 const tab = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default })
 const LandmarkPage = lazy(() => import('@/pages/LandmarkPage'))
+const LocalCommutePage = lazy(() => import('@/pages/LocalCommutePage'))
 const ChatPage = lazy(() => import('@/pages/ChatPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
 const PermissionsPage = lazy(() => import('@/pages/PermissionsPage'))
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
           { path: 'profile', lazy: tab(() => import('@/pages/ProfilePage')) },
         ],
       },
+      { path: 'commute', element: page(<LocalCommutePage />) },
       { path: 'landmarks/:id', element: page(<LandmarkPage />) },
       { path: 'landmarks/:id/chat', element: page(<ChatPage />) },
       { path: 'profile/permissions', element: page(<ProfilePage />) },
