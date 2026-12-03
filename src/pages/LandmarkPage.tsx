@@ -155,7 +155,7 @@ export default function LandmarkPage() {
             </p>
             <Link
               to="/commute"
-              state={{ to: landmark.name }}
+              state={{ destination: { id: landmark.id, name: landmark.name } }}
               className={`relative flex shrink-0 items-center gap-1 rounded-full bg-ivory-surface px-2 py-1 text-[0.6875rem] leading-[0.875rem] font-semibold text-sage-deep before:absolute before:-inset-y-3.5 before:-inset-x-1 before:min-h-12 before:min-w-12 ${focus}`}
             >
               <BusOutlineIcon size={12} aria-hidden />

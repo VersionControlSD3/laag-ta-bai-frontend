@@ -3,6 +3,8 @@ import type {
   AuthResult,
   ChatMessage,
   ChatRequest,
+  CommuteRequest,
+  CommuteResult,
   Landmark,
   LandmarkQuery,
   LandmarkSummary,
@@ -101,6 +103,8 @@ export const api = {
     apiRequest<LandmarkSummary[]>(`/v1/landmarks${toQuery(query)}`, { signal }),
   getLandmark: (id: string, signal?: AbortSignal) =>
     apiRequest<Landmark>(`/v1/landmarks/${encodeURIComponent(id)}`, { signal }),
+  findCommute: (input: CommuteRequest, signal: AbortSignal) =>
+    apiRequest<CommuteResult>('/v1/commute', { method: 'POST', json: input, signal }, 1),
   listQuests: (token: string | null) => apiRequest<QuestProgress[]>('/v1/quests', { token }),
   scan: (input: { image: File; lat?: number; lng?: number }, token: string | null) => {
     const form = new FormData()
