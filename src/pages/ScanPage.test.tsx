@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Landmark, LandmarkSummary, ScanResult } from '@/api/types'
 import { writeJson } from '@/lib/storage'
-import { mockFetch, renderPage } from '@/test/render'
+import { mockFetch, renderPage, renderRoutes } from '@/test/render'
+import LandmarkPage from './LandmarkPage'
 import ScanPage, { CAMERA_RATIONALE_KEY } from './ScanPage'
 
 function createMockStream() {
@@ -185,5 +187,211 @@ describe('ScanPage', () => {
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
     expect(screen.queryByText(/couldn't recognize this landmark/i)).not.toBeInTheDocument()
     expect(getUserMedia).toHaveBeenCalledTimes(2)
+  })
+})
+
+// Geofencing & image-related fallback alternatives (ClickUp #54).
+const summary = (id: string, name: string, extra: Partial<LandmarkSummary> = {}): LandmarkSummary => ({
+  id,
+  name,
+  category: 'church',
+  district: 'Cebu City',
+  latitude: 10.29,
+  longitude: 123.9,
+  imageUrl: null,
+  admissionFee: 0,
+  rating: 4.7,
+  visitCount: 10,
+  estimatedVisitMinutes: 30,
+  visitingHours: 'Open daily',
+  ...extra,
+})
+const magellan = summary('magellans-cross', "Magellan's Cross", { distanceMeters: 85 })
+const basilica = summary('basilica-santo-nino', 'Basilica Minore del Santo Niño', { distanceMeters: 140 })
+const temple = summary('taoist-temple', 'Cebu Taoist Temple', { category: 'temple' })
+const fort = summary('fort-san-pedro', 'Fort San Pedro', { category: 'fort' })
+
+const base = { confidence: 0.2, landmark: null, progress: null, geofenceVerified: false } as const
+
+function stubUpload() {
+  vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1280, height: 720, close: vi.fn() }))
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-upload')
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+}
+
+/** Mocks the API: each scan returns the next result; records whether GPS was sent. */
+function mockScanApi(results: ScanResult[], landmark?: Landmark) {
+  const scans: { lat: string | null }[] = []
+  mockFetch((url, init) => {
+    if (url.pathname.endsWith('/scan')) {
+      scans.push({ lat: (init?.body as FormData).get('lat') as string | null })
+      return { data: results[Math.min(scans.length - 1, results.length - 1)] }
+    }
+    if (landmark && url.pathname.endsWith(`/landmarks/${landmark.id}`)) return { data: landmark }
+    return { data: [] }
+  })
+  return scans
+}
+
+async function upload() {
+  const file = new File(['jpeg-bytes'], 'tops.jpg', { type: 'image/jpeg' })
+  await userEvent.upload(screen.getByTestId('gallery-input'), file)
+}
+
+describe('ScanPage fallback alternatives', () => {
+  it('shows image-related Cebu landmarks, without distances, for an unsupported spot scanned with GPS off', async () => {
+    stubUpload()
+    mockScanApi([
+      {
+        ...base,
+        status: 'unrecognized',
+        candidateSource: 'visual_related',
+        inCebu: null,
+        detectedHint: 'Scenic mountain overlook',
+        candidates: [temple, fort, magellan],
+      },
+    ])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    expect(
+      await screen.findByText(/Looks like: “Scenic mountain overlook”\. It's not in our guide yet/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Related Cebu landmarks' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Read story/ })).toHaveLength(3)
+    expect(screen.queryByText(/away/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Are you at one of these places/)).not.toBeInTheDocument()
+    // Secondary actions stay below the suggestions.
+    expect(screen.getByRole('button', { name: 'Retake photo' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse landmarks instead' })).toHaveAttribute('href', '/')
+  })
+
+  it('shows geofenced landmarks first with distance badges', async () => {
+    stubUpload()
+    mockScanApi([
+      { ...base, status: 'low_confidence', candidateSource: 'geofence', inCebu: true, candidates: [magellan, basilica, temple] },
+    ])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    expect(await screen.findByText("You appear to be right near this landmark — is this what you're viewing?")).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Right where you are' })).toBeInTheDocument()
+    // The distance uses a non-breaking space; Testing Library normalises it to a plain space.
+    expect(screen.getByText('85 m away')).toBeInTheDocument()
+    expect(screen.getByText('140 m away')).toBeInTheDocument()
+  })
+
+  it('lists nearby Cebu landmarks by distance', async () => {
+    stubUpload()
+    mockScanApi([
+      {
+        ...base,
+        status: 'unrecognized',
+        candidateSource: 'nearby',
+        inCebu: true,
+        candidates: [summary('a', 'A', { distanceMeters: 900 }), summary('b', 'B', { distanceMeters: 1500 }), temple],
+      },
+    ])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    expect(await screen.findByText('No exact match — here are Cebu landmarks near you.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Near you' })).toBeInTheDocument()
+    expect(screen.getByText('900 m away')).toBeInTheDocument()
+  })
+
+  it('says no landmark was found for a non-landmark photo and offers popular spots', async () => {
+    stubUpload()
+    mockScanApi([
+      {
+        ...base,
+        status: 'unrecognized',
+        candidateSource: 'popular',
+        inCebu: false,
+        detectedHint: 'Plate of food',
+        candidates: [{ ...magellan, distanceMeters: 570_000 }, fort, temple],
+      },
+    ])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    expect(await screen.findByText(/This photo shows “Plate of food”, not a landmark/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Popular in Cebu' })).toBeInTheDocument()
+    expect(screen.getByText("You're outside Cebu, so distances are hidden.")).toBeInTheDocument()
+    // A distance measured from outside Cebu is never shown.
+    expect(screen.queryByText(/570/)).not.toBeInTheDocument()
+  })
+
+  it('does not ask "Are you at one of these places?" of someone outside Cebu (older API)', async () => {
+    stubUpload()
+    mockScanApi([{ ...base, status: 'not_nearby', inCebu: false, candidates: [] }])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    expect(await screen.findByText(/couldn't recognize this landmark/)).toBeInTheDocument()
+    expect(screen.queryByText(/Are you at one of these places/)).not.toBeInTheDocument()
+  })
+
+  it('opens a remote match with a remote-scan notice', async () => {
+    stubUpload()
+    const story = { about: 'About.', significance: 'S.', architecture: 'A.', trivia: 'T.' }
+    const landmark: Landmark = { ...temple, story }
+    mockScanApi(
+      [{ ...base, status: 'identified', confidence: 0.93, landmark, candidates: [], candidateSource: null, inCebu: false }],
+      landmark,
+    )
+    renderRoutes(
+      [
+        { path: '/scan', element: <ScanPage /> },
+        { path: '/landmarks/:id', element: <LandmarkPage /> },
+      ],
+      '/scan',
+    )
+    await upload()
+
+    expect(await screen.findByRole('heading', { name: 'Cebu Taoist Temple' })).toBeInTheDocument()
+    expect(screen.getByText('Remote scan — visit on-site in Cebu to verify and earn visit XP.')).toBeInTheDocument()
+  })
+
+  it('shows no remote notice for an on-site, geofence-verified match', async () => {
+    stubUpload()
+    const landmark: Landmark = { ...magellan, story: { about: 'A.', significance: 'S.', architecture: 'A.', trivia: 'T.' } }
+    mockScanApi(
+      [{ ...base, status: 'identified', confidence: 0.95, landmark, candidates: [], geofenceVerified: true, inCebu: true }],
+      landmark,
+    )
+    renderRoutes(
+      [
+        { path: '/scan', element: <ScanPage /> },
+        { path: '/landmarks/:id', element: <LandmarkPage /> },
+      ],
+      '/scan',
+    )
+    await upload()
+
+    expect(await screen.findByText('Landmark matched · 95%')).toBeInTheDocument()
+    expect(screen.queryByText(/Remote scan/)).not.toBeInTheDocument()
+  })
+
+  it('re-checks the same photo with GPS after the traveller shares their location', async () => {
+    stubUpload()
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback) =>
+          ok({ coords: { latitude: 10.2937, longitude: 123.902 } } as GeolocationPosition),
+      },
+    })
+    const scans = mockScanApi([
+      { ...base, status: 'unrecognized', candidateSource: 'visual_related', inCebu: null, candidates: [temple, fort, magellan] },
+      { ...base, status: 'unrecognized', candidateSource: 'geofence', inCebu: true, candidates: [magellan, basilica, temple] },
+    ])
+    renderPage(<ScanPage />, '/scan')
+    await upload()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Share location and check again' }))
+
+    expect(await screen.findByText('85 m away')).toBeInTheDocument()
+    expect(scans).toEqual([{ lat: null }, { lat: '10.2937' }])
   })
 })

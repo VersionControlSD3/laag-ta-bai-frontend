@@ -22,6 +22,8 @@ export type LandmarkSummary = {
   visitCount: number
   estimatedVisitMinutes: number
   visitingHours: string
+  /** On-site radius for scan verification; null or absent means the server default (250 m). */
+  geofenceRadiusMeters?: number | null
   distanceMeters?: number
 }
 
@@ -91,11 +93,23 @@ export type ProgressUpdate = {
 
 export type ScanStatus = 'identified' | 'low_confidence' | 'not_nearby' | 'unrecognized'
 
+/** Why `candidates` were suggested on a scan that was not identified. */
+export type ScanCandidateSource = 'geofence' | 'nearby' | 'visual_related' | 'popular'
+
 export type ScanResult = {
   status: ScanStatus
   confidence: number
   landmark: Landmark | null
+  /** 3–5 landmarks on every status except `identified`. */
   candidates: LandmarkSummary[]
+  /** Null when identified. Absent from API versions before the geofencing change. */
+  candidateSource?: ScanCandidateSource | null
+  /** True only for an identified scan made inside the landmark's geofence (an on-site visit that earns XP). */
+  geofenceVerified?: boolean
+  /** Whether the sent coordinates are in the Cebu service area; null when GPS was not sent. */
+  inCebu?: boolean | null
+  /** Short English description of what the photo shows, e.g. "Scenic mountain overlook". */
+  detectedHint?: string | null
   progress: ProgressUpdate | null
 }
 

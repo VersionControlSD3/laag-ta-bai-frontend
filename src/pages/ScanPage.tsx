@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLandmarks, useScan } from '@/api/hooks'
+import type { LandmarkSummary, ScanResult } from '@/api/types'
 import {
   ArrowBackIcon,
   CameraOutlineIcon,
@@ -15,8 +16,10 @@ import { ErrorMessage } from '@/components/StateMessage'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useT } from '@/i18n'
 import { ACCEPTED_IMAGE_TYPES, MIN_LONG_SIDE, MIN_SHORT_SIDE, validateImage } from '@/lib/image'
+import { formatDistance } from '@/lib/format'
 import { readJson, writeJson } from '@/lib/storage'
 import type { ScanMatchState } from '@/pages/LandmarkPage'
+import type { Messages } from '@/i18n'
 
 type CameraState = 'prompt' | 'starting' | 'ready' | 'unavailable'
 type FacingMode = 'environment' | 'user'
@@ -49,6 +52,30 @@ function isConstraintError(err: unknown): boolean {
     message.includes('OverconstrainedError') ||
     message.includes('NotFoundError')
   )
+}
+
+/** Intro sentence and list title for a scan that was not identified (ClickUp #54). */
+function fallbackCopy(result: ScanResult, s: Messages['scan']): { intro: string; list: string } {
+  const f = s.fallback
+  const hint = result.detectedHint?.trim()
+  switch (result.candidateSource) {
+    case 'geofence':
+      return result.status === 'not_nearby' ? f.notNearby : f.geofence
+    case 'nearby':
+      return f.nearby
+    case 'visual_related':
+      return {
+        intro: result.status === 'low_confidence' ? f.related.unsure : hint ? f.related.hinted(hint) : f.related.intro,
+        list: f.related.list,
+      }
+    case 'popular':
+      return { intro: hint ? f.popular.hinted(hint) : f.popular.intro, list: f.popular.list }
+    default: {
+      // API without geofencing: never ask "Are you at one of these places?" of someone outside Cebu.
+      const status = result.status === 'not_nearby' && result.inCebu === false ? 'unrecognized' : result.status
+      return { intro: status === 'identified' ? '' : s.status[status], list: s.closest }
+    }
+  }
 }
 
 /** Scan-to-Story (SRS 3.1.1.1-3.1.1.2). Uses an embedded live camera stream with native file fallback. */
@@ -182,7 +209,7 @@ export default function ScanPage() {
   }, [preview])
 
   const submitFile = useCallback(
-    async (file: File) => {
+    async (file: File, coords = geo.coords) => {
       setValidationError(null)
       scan.reset()
       const check = await validateImage(file)
@@ -195,19 +222,23 @@ export default function ScanPage() {
         return URL.createObjectURL(file)
       })
       scan.mutate(
-        { image: file, lat: geo.coords?.lat, lng: geo.coords?.lng },
+        { image: file, lat: coords?.lat, lng: coords?.lng },
         {
           onSuccess: (result) => {
             if (result.status === 'identified' && result.landmark) {
               navigate(`/landmarks/${result.landmark.id}`, {
-                state: { confidence: result.confidence } satisfies ScanMatchState,
+                state: {
+                  confidence: result.confidence,
+                  // Older APIs omit the flag; only an explicit false means "not verified on site".
+                  remote: result.geofenceVerified === false,
+                } satisfies ScanMatchState,
               })
             }
           },
         },
       )
     },
-    [geo.coords?.lat, geo.coords?.lng, navigate, scan, t.common.image],
+    [geo.coords, navigate, scan, t.common.image],
   )
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -215,6 +246,21 @@ export default function ScanPage() {
     event.target.value = ''
     if (!file) return
     await submitFile(file)
+  }
+
+  // The last photo sent, so it can be checked again once the traveller shares their location.
+  const lastImage = scan.variables?.image
+  const lastScanWithoutGps = Boolean(scan.variables && scan.variables.lat === undefined)
+  const failedWithoutGps = Boolean(scan.data && scan.data.status !== 'identified' && lastScanWithoutGps)
+  const recheckWithGps = () => {
+    if (lastImage) void submitFile(lastImage)
+  }
+
+  // "Share location and check again": once the position arrives, re-run the same photo so
+  // geofenced and nearby landmarks replace the image-only suggestions.
+  const shareLocation = () => {
+    const image = failedWithoutGps ? lastImage : undefined
+    geo.locate(image ? (coords) => void submitFile(image, coords) : undefined)
   }
 
   const returnToLiveCamera = () => {
@@ -274,6 +320,13 @@ export default function ScanPage() {
 
   const result = scan.data
   const gpsReady = geo.status === 'ready'
+  const fallback = result && result.status !== 'identified' ? fallbackCopy(result, s) : null
+  // Belt and braces: never show a distance measured from outside Cebu.
+  const candidates: LandmarkSummary[] =
+    result?.inCebu === false
+      ? result.candidates.map(({ distanceMeters: _distance, ...c }) => c)
+      : (result?.candidates ?? [])
+  const showDistanceBadge = result?.candidateSource === 'geofence' || result?.candidateSource === 'nearby'
   const hasPostScanResult = Boolean(result && result.status !== 'identified')
   const showResultsSheet = Boolean(
     hasPostScanResult || validationError || scan.isError || showGpsInfo || cameraState === 'unavailable',
@@ -521,10 +574,11 @@ export default function ScanPage() {
               {!gpsReady && (
                 <button
                   type="button"
-                  onClick={geo.request}
-                  className={`touch-target flex h-12 w-full items-center justify-center rounded-xl bg-navy px-4 text-xs font-bold tracking-[0.04em] text-on-navy uppercase active:bg-navy-pressed ${sheetFocus}`}
+                  onClick={shareLocation}
+                  disabled={geo.status === 'locating' || scan.isPending}
+                  className={`touch-target flex min-h-12 w-full items-center justify-center rounded-xl bg-navy px-4 py-1.5 text-xs font-bold tracking-[0.04em] text-on-navy uppercase active:bg-navy-pressed disabled:opacity-60 ${sheetFocus}`}
                 >
-                  {geo.status === 'denied' ? t.common.tryAgain : s.shareLocation}
+                  {geo.status === 'denied' ? t.common.tryAgain : failedWithoutGps ? s.shareAndCheck : s.shareLocation}
                 </button>
               )}
             </div>
@@ -537,28 +591,62 @@ export default function ScanPage() {
           )}
           {scan.isError && <ErrorMessage error={scan.error} />}
 
-          {/* Scan fallback results */}
-          {result && result.status !== 'identified' && (
-            <section className="flex flex-col gap-3" aria-live="polite">
+          {/* Scan fallback results: tailored copy, suggested landmarks, then secondary actions (ClickUp #54) */}
+          {result && fallback && (
+            <section
+              className="flex flex-col gap-3"
+              aria-live="polite"
+              aria-labelledby={candidates.length > 0 ? 'scan-fallback-title' : undefined}
+            >
               <p className="rounded-2xl border border-ivory-line bg-ivory-deep/50 p-4 text-sm text-ink-body">
-                {s.status[result.status]}
+                {fallback.intro}
+                {result.inCebu === false && <span className="mt-1 block text-xs text-ink-muted">{s.outsideCebu}</span>}
               </p>
-              {result.candidates && result.candidates.length > 0 ? (
+              {gpsReady && failedWithoutGps && (
+                <button
+                  type="button"
+                  onClick={recheckWithGps}
+                  disabled={scan.isPending}
+                  className={`touch-target flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-1.5 text-sm font-bold text-on-navy active:bg-navy-pressed disabled:opacity-60 ${sheetFocus}`}
+                >
+                  <LocationOutlineIcon size={16} aria-hidden className="shrink-0" />
+                  {s.checkAgain}
+                </button>
+              )}
+              {candidates.length > 0 && (
                 <>
-                  <h2 className="font-display text-xl leading-7 font-bold text-ink">{s.closest}</h2>
+                  <h2 id="scan-fallback-title" className="font-display text-xl leading-7 font-bold text-ink">
+                    {fallback.list}
+                  </h2>
                   <ul className="flex flex-col gap-3">
-                    {result.candidates.map((l) => (
-                      <li key={l.id}>
-                        <LandmarkRow landmark={l} />
-                      </li>
-                    ))}
+                    {candidates.map((l) => {
+                      const distance = showDistanceBadge ? formatDistance(l.distanceMeters) : null
+                      return (
+                        <li key={l.id}>
+                          <LandmarkRow landmark={l} badge={distance ? s.distanceAway(distance) : undefined} />
+                        </li>
+                      )
+                    })}
                   </ul>
                 </>
-              ) : (
-                <Link to="/" className={`touch-target inline-flex items-center justify-center text-sm font-bold text-terracotta-ink underline ${sheetFocus}`}>
+              )}
+              {result.status !== 'not_nearby' && <p className="text-xs leading-[1.125rem] text-ink-muted">{s.retakeTip}</p>}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void onTakePhoto()}
+                  className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-ivory-line px-3 py-1.5 text-center text-sm leading-4 font-bold text-ink ${sheetFocus}`}
+                >
+                  <CameraOutlineIcon size={16} aria-hidden className="shrink-0" />
+                  {s.retake}
+                </button>
+                <Link
+                  to="/"
+                  className={`touch-target flex min-h-12 items-center justify-center px-3 py-1.5 text-center text-sm leading-4 font-bold text-terracotta-ink underline ${sheetFocus}`}
+                >
                   {s.browse}
                 </Link>
-              )}
+              </div>
             </section>
           )}
 

@@ -19,7 +19,8 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
   const [state, setState] = useState<GeoState>({ status: 'idle', coords: null, error: null })
   const rationaleAccepted = readJson(GRANTED_KEY, false)
 
-  const request = useCallback(async (): Promise<GeoState['coords']> => {
+  /** Asks for the position; `onReady` runs with the coordinates once they arrive. */
+  const locate = useCallback(async (onReady?: (coords: NonNullable<GeoState['coords']>) => void): Promise<GeoState['coords']> => {
     if (!('geolocation' in navigator)) {
       setState({ status: 'unavailable', coords: null, error: 'unsupported' })
       return null
@@ -32,6 +33,7 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
           const coords = { lat: position.coords.latitude, lng: position.coords.longitude }
           setState({ status: 'ready', coords, error: null })
           resolve(coords)
+          onReady?.(coords)
         },
         (error) => {
           const denied = error.code === error.PERMISSION_DENIED
@@ -42,6 +44,7 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
       )
     })
   }, [maximumAge])
+  const request = useCallback(() => locate(), [locate])
 
-  return { ...state, rationaleAccepted, request }
+  return { ...state, rationaleAccepted, request, locate }
 }
