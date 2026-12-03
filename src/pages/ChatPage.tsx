@@ -91,11 +91,16 @@ export default function ChatPage() {
     URL.revokeObjectURL(url)
   }
 
-  if (landmark.isPending) return <Loading />
-  if (landmark.isError) return <ErrorMessage error={landmark.error} onRetry={() => landmark.refetch()} />
+  if (landmark.isPending || landmark.isError) {
+    return (
+      <div className="mx-auto min-h-dvh max-w-md bg-ivory">
+        {landmark.isPending ? <Loading /> : <ErrorMessage error={landmark.error} onRetry={() => landmark.refetch()} />}
+      </div>
+    )
+  }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ivory">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-ivory">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-ivory px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1">
         <button type="button" onClick={back} aria-label={t.common.goBack} className={`touch-target -ml-3.5 flex items-center justify-center rounded-full text-ink ${focus}`}>
           <ArrowBackIcon size={20} />
