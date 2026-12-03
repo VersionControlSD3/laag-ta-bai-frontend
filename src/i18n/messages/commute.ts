@@ -13,7 +13,7 @@ export const commute = defineMessages(
     },
     suggestedRoute: {
       heading: 'Suggested Route',
-      subheading: 'Cheapest way there · no transfers',
+      subheading: 'Sample route from Dumlog · fares are estimates',
       travelTime: 'Travel Time',
       travelTimeValue: '45 min',
       totalFare: 'Total Fare',
@@ -26,7 +26,7 @@ export const commute = defineMessages(
         jeepneyTitle: 'Ride a jeepney to Colon',
         jeepneyBody: 'About 35 min. Say "Lugar lang!" (Stop here!) when you reach Colon Street.',
         walkToDestination: (destination: string) => `Walk to ${destination}`,
-        destinationBody: '400 m · about 6 min, beside the Basilica del Santo Niño.',
+        destinationBody: '400 m · about 6 min on foot from Colon.',
       },
     },
     modes: {
@@ -85,7 +85,7 @@ export const commute = defineMessages(
     },
     suggestedRoute: {
       heading: 'Gisugyot nga Ruta',
-      subheading: 'Pinakabarato nga paagi · walay balhin',
+      subheading: 'Pananglitan nga ruta gikan sa Dumlog · banabana ra ang plete',
       travelTime: 'Oras sa Biyahe',
       travelTimeValue: '45 min',
       totalFare: 'Tibuok Plete',
@@ -98,7 +98,7 @@ export const commute = defineMessages(
         jeepneyTitle: 'Sakay og jeepney padulong sa Colon',
         jeepneyBody: 'Mga 35 min. Isulti ang "Lugar lang!" (Hunong diri!) pag-abot nimo sa Colon Street.',
         walkToDestination: (destination: string) => `Lakaw padulong sa ${destination}`,
-        destinationBody: '400 m · mga 6 min, tupad sa Basilica del Santo Niño.',
+        destinationBody: '400 m · mga 6 min nga lakaw gikan sa Colon.',
       },
     },
     modes: {

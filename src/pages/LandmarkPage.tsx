@@ -149,7 +149,7 @@ export default function LandmarkPage() {
             <span>{l.open(landmark.visitingHours)}</span>
           </p>
           <div className="flex items-center justify-between gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 text-sm text-sage-deep">
-            <p className="flex min-w-0 items-center gap-2 font-medium text-ink">
+            <p className="flex min-w-0 items-center gap-2">
               <LocationIcon size={16} className="shrink-0 text-terracotta-ink" />
               <span className="truncate">{landmark.district}</span>
             </p>
