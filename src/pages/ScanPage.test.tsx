@@ -161,20 +161,29 @@ describe('ScanPage', () => {
 
     renderPage(<ScanPage />, '/scan')
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
+    // While actively framing in live camera before scanning, the white bottom sheet is hidden.
+    expect(screen.queryByRole('heading', { name: 'AI Overview' })).not.toBeInTheDocument()
 
     const video = screen.getByLabelText('Live camera viewfinder')
     Object.defineProperty(video, 'videoWidth', { value: 1280, configurable: true })
     Object.defineProperty(video, 'videoHeight', { value: 720, configurable: true })
+
+    const cameraInput = screen.getByTestId('camera-input') as HTMLInputElement
+    const nativeCameraSpy = vi.spyOn(cameraInput, 'click')
 
     fireEvent.click(screen.getByRole('button', { name: 'Take photo' }))
 
     expect(await screen.findByAltText('Your photo')).toBeInTheDocument()
     expect(drawImage).toHaveBeenCalledTimes(1)
     expect(first.stop).toHaveBeenCalledTimes(1)
+    // Post-scan results sheet reveals after scan finishes with unrecognized status.
     expect(await screen.findByText(/couldn't recognize this landmark/i)).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Return to live camera' }))
+    // Primary CTA switches to "Take another photo" and reopens the built-in live camera without triggering native OS camera input.
+    await userEvent.click(screen.getByRole('button', { name: 'Take another photo' }))
+    expect(nativeCameraSpy).not.toHaveBeenCalled()
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
+    expect(screen.queryByText(/couldn't recognize this landmark/i)).not.toBeInTheDocument()
     expect(getUserMedia).toHaveBeenCalledTimes(2)
   })
 })
