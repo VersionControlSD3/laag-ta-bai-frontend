@@ -100,6 +100,37 @@ describe('login page', () => {
     expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
   })
 
+  it('offers to resend the confirmation email after a failed login', async () => {
+    const user = userEvent.setup()
+    const { auth } = renderLogin({ signIn: vi.fn().mockRejectedValue(new Error('Invalid login credentials')) })
+
+    expect(screen.queryByRole('button', { name: 'Resend confirmation email' })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Email'), ' traveler@example.com ')
+    await user.type(screen.getByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText("Haven't confirmed your email yet?")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Resend confirmation email' }))
+    expect(auth.resendConfirmationEmail).toHaveBeenCalledWith('traveler@example.com')
+    expect(await screen.findByRole('status')).toHaveTextContent("we've sent a new link")
+  })
+
+  it('reports a failed resend', async () => {
+    const user = userEvent.setup()
+    renderLogin({
+      signIn: vi.fn().mockRejectedValue(new Error('Invalid login credentials')),
+      resendConfirmationEmail: vi.fn().mockRejectedValue(new Error('')),
+    })
+
+    await user.type(screen.getByLabelText('Email'), 'traveler@example.com')
+    await user.type(screen.getByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(await screen.findByRole('button', { name: 'Resend confirmation email' }))
+
+    const alerts = await screen.findAllByRole('alert')
+    expect(alerts.at(-1)).toHaveTextContent('Could not resend confirmation email.')
+  })
+
   it('toggles password visibility with a labelled 48px button', async () => {
     const user = userEvent.setup()
     renderLogin()

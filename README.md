@@ -53,6 +53,13 @@ If you customize the Reset Password email template, use `{{ .ConfirmationURL }}`
 Users outside the Supabase project team need [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 to receive reset emails.
 
+**Sign-up confirmation email** replaces Supabase's default with
+[`supabase/templates/confirmation.html`](supabase/templates/confirmation.html). In the Supabase
+Dashboard under **Authentication → Emails → Confirm signup**, set the subject to
+`Confirm your Laag ta bAI account` and paste the file's contents as the body. Do this for each
+Supabase project (staging and production) and again whenever the file changes. The same email is
+sent when the app resends a confirmation link.
+
 To test on a phone on the same Wi-Fi: `npm run dev -- --host`, open the printed network URL,
 and add that origin to the API's `CORS_ORIGINS`. Camera capture and geolocation need HTTPS
 outside `localhost`, so use a deployed preview (or a tunnel) for full device testing.
