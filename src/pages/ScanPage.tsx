@@ -457,7 +457,7 @@ export default function ScanPage() {
             type="button"
             onClick={() => void onTakePhoto()}
             disabled={scan.isPending}
-            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-terracotta-ink px-3 py-2 text-xs leading-4 font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm ${focus}`}
+            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-terracotta-ink px-3 py-1.5 text-center text-sm leading-4 font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 disabled:opacity-60 sm:gap-2 sm:px-4 ${focus}`}
           >
             <CameraOutlineIcon size={18} className="shrink-0" />
             <span>{preview ? s.takeAnotherPhoto : s.takePhoto}</span>
@@ -466,7 +466,7 @@ export default function ScanPage() {
             type="button"
             onClick={() => galleryInput.current?.click()}
             disabled={scan.isPending}
-            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-on-navy/30 bg-on-navy/15 px-3 py-2 text-xs leading-4 font-bold text-on-navy transition-colors active:bg-on-navy/25 disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm ${focus}`}
+            className={`touch-target flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-on-navy/30 bg-on-navy/15 px-3 py-1.5 text-center text-sm leading-4 font-bold text-on-navy transition-colors active:bg-on-navy/25 disabled:opacity-60 sm:gap-2 sm:px-4 ${focus}`}
           >
             <ImageOutlineIcon size={18} className="shrink-0" />
             <span>{s.upload}</span>
