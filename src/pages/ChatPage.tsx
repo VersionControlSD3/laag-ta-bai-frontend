@@ -91,8 +91,13 @@ export default function ChatPage() {
     URL.revokeObjectURL(url)
   }
 
-  if (landmark.isPending) return <Loading />
-  if (landmark.isError) return <ErrorMessage error={landmark.error} onRetry={() => landmark.refetch()} />
+  if (landmark.isPending || landmark.isError) {
+    return (
+      <div className="mx-auto min-h-dvh max-w-md bg-ivory">
+        {landmark.isPending ? <Loading /> : <ErrorMessage error={landmark.error} onRetry={() => landmark.refetch()} />}
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-ivory">
