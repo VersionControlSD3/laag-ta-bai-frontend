@@ -19,7 +19,8 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
   const [state, setState] = useState<GeoState>({ status: 'idle', coords: null, error: null })
   const rationaleAccepted = readJson(GRANTED_KEY, false)
 
-  const request = useCallback(() => {
+  /** Asks for the position; `onReady` runs with the coordinates once they arrive. */
+  const locate = useCallback((onReady?: (coords: { lat: number; lng: number }) => void) => {
     if (!('geolocation' in navigator)) {
       setState({ status: 'unavailable', coords: null, error: 'unsupported' })
       return
@@ -27,12 +28,11 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
     writeJson(GRANTED_KEY, true)
     setState((s) => ({ ...s, status: 'locating' }))
     navigator.geolocation.getCurrentPosition(
-      (position) =>
-        setState({
-          status: 'ready',
-          coords: { lat: position.coords.latitude, lng: position.coords.longitude },
-          error: null,
-        }),
+      (position) => {
+        const coords = { lat: position.coords.latitude, lng: position.coords.longitude }
+        setState({ status: 'ready', coords, error: null })
+        onReady?.(coords)
+      },
       (error) =>
         setState({
           status: error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable',
@@ -42,6 +42,7 @@ export function useGeolocation({ maximumAge = 60_000 } = {}) {
       { enableHighAccuracy: true, timeout: 10_000, maximumAge },
     )
   }, [maximumAge])
+  const request = useCallback(() => locate(), [locate])
 
-  return { ...state, rationaleAccepted, request }
+  return { ...state, rationaleAccepted, request, locate }
 }

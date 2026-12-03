@@ -35,6 +35,37 @@ export const scan = defineMessages(
     },
     closest: 'Closest landmarks',
     browse: 'Browse landmarks instead',
+    retake: 'Retake photo',
+    retakeTip: 'Tip: shoot straight on, with the whole structure in frame and good light.',
+    outsideCebu: "You're outside Cebu, so distances are hidden.",
+    checkAgain: 'Check again with my location',
+    shareAndCheck: 'Share location and check again',
+    distanceAway: (distance: string) => `${distance} away`,
+    fallback: {
+      geofence: {
+        intro: "You appear to be right near this landmark — is this what you're viewing?",
+        list: 'Right where you are',
+      },
+      notNearby: {
+        intro: "That photo looks like another landmark, but you're standing right by one of these. Which one are you viewing?",
+        list: 'Right where you are',
+      },
+      nearby: {
+        intro: 'No exact match — here are Cebu landmarks near you.',
+        list: 'Near you',
+      },
+      related: {
+        intro: 'No exact match — here are related Cebu landmarks.',
+        hinted: (hint: string) => `Looks like: “${hint}”. It's not in our guide yet — explore related Cebu spots.`,
+        unsure: "I'm not quite sure what this is — it might be one of these.",
+        list: 'Related Cebu landmarks',
+      },
+      popular: {
+        intro: "I couldn't find a landmark in this photo. Here are popular Cebu landmarks to explore.",
+        hinted: (hint: string) => `This photo shows “${hint}”, not a landmark. Here are popular Cebu landmarks to explore.`,
+        list: 'Popular in Cebu',
+      },
+    },
     overview: 'AI Overview',
     overviewBefore: 'Frame a Cebu landmark in the lens and tap ',
     overviewAfter: ', upload an image from your gallery, or pick a Cebu spot below to read its story.',
@@ -77,6 +108,38 @@ export const scan = defineMessages(
     },
     closest: 'Pinakaduol nga mga landmark',
     browse: 'Tan-awa na lang ang mga landmark',
+    retake: 'Kuhai pag-usab',
+    retakeTip: 'Tip: kuhai nga diretso, makita ang tibuok istruktura, ug maayo ang kahayag.',
+    outsideCebu: 'Anaa ka sa gawas sa Sugbo, busa gitago ang gilay-on.',
+    checkAgain: 'Susiha pag-usab gamit ang akong lokasyon',
+    shareAndCheck: 'Ipaambit ang lokasyon ug susiha pag-usab',
+    distanceAway: (distance: string) => `${distance} ang gilay-on`,
+    fallback: {
+      geofence: {
+        intro: 'Murag duol ra kaayo ka niini nga landmark — mao ba kini ang imong gitan-aw?',
+        list: 'Diri mismo nimo',
+      },
+      notNearby: {
+        intro: 'Murag laing landmark ang litrato, pero duol ra kaayo ka sa usa niini. Asa niini ang imong gitan-aw?',
+        list: 'Diri mismo nimo',
+      },
+      nearby: {
+        intro: 'Walay eksaktong tugma — ania ang mga landmark sa Sugbo nga duol nimo.',
+        list: 'Duol nimo',
+      },
+      related: {
+        intro: 'Walay eksaktong tugma — ania ang susamang mga landmark sa Sugbo.',
+        hinted: (hint: string) => `Murag: “${hint}”. Wala pa kini sa among giya — susiha ang susamang mga lugar sa Sugbo.`,
+        unsure: 'Dili ko sigurado kung unsa kini — basin usa kini niini.',
+        list: 'Susamang mga landmark sa Sugbo',
+      },
+      popular: {
+        intro: 'Wala koy nakit-ang landmark niini nga litrato. Ania ang mga sikat nga landmark sa Sugbo nga mahimo nimong susihon.',
+        hinted: (hint: string) =>
+          `Ang litrato nagpakita og “${hint}”, dili landmark. Ania ang mga sikat nga landmark sa Sugbo nga mahimo nimong susihon.`,
+        list: 'Sikat sa Sugbo',
+      },
+    },
     overview: 'AI Overview',
     overviewBefore: 'Ipasulod ang landmark sa Sugbo sa lens ug i-tap ang ',
     overviewAfter: ', mag-upload og litrato gikan sa imong gallery, o pili og lugar sa Sugbo sa ubos aron mabasa ang istorya niini.',
