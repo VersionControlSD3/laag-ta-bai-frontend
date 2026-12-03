@@ -38,6 +38,8 @@ export const auth = defineMessages(
       google: 'Continue with Google',
       newHere: 'New here?',
       createAccount: 'Create Account',
+      notConfirmed: "Haven't confirmed your email yet?",
+      resent: "If this email is waiting for confirmation, we've sent a new link. Check your inbox and Spam folder.",
     },
     signUp: {
       title: 'Create Account',
@@ -180,6 +182,8 @@ export const auth = defineMessages(
       google: 'Padayon gamit ang Google',
       newHere: 'Bag-o ka diri?',
       createAccount: 'Paghimo og Account',
+      notConfirmed: 'Wala pa nimo makumpirma ang imong email?',
+      resent: 'Kung naghulat pa kini nga email og pagkumpirma, nagpadala mi og bag-ong link. Susiha ang imong inbox ug Spam nga folder.',
     },
     signUp: {
       title: 'Paghimo og Account',

@@ -32,6 +32,12 @@ export default function LoginPage() {
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState<'password' | 'google' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The API answers an unconfirmed email with the same 401 as a wrong password, so after any failed
+  // email login we offer to resend the confirmation link. Supabase replies the same way for
+  // confirmed or unknown emails, so this reveals nothing about the account.
+  const [canResend, setCanResend] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   if (auth.status === 'signed-in') return <Navigate to="/" replace />
 
@@ -43,6 +49,7 @@ export default function LoginPage() {
     event.preventDefault()
     setSubmitted(true)
     setError(null)
+    setResendFeedback(null)
     if (!emailValid || !password) return
     setBusy('password')
     try {
@@ -50,7 +57,22 @@ export default function LoginPage() {
       navigate('/', { replace: true })
     } catch (e) {
       setError(signInErrorMessage(e, t))
+      setCanResend(auth.mode === 'supabase')
       setBusy(null)
+    }
+  }
+
+  const resendConfirmation = async () => {
+    if (resending) return
+    setResending(true)
+    setResendFeedback(null)
+    try {
+      await auth.resendConfirmationEmail(email.trim())
+      setResendFeedback({ type: 'success', message: login.resent })
+    } catch (e) {
+      setResendFeedback({ type: 'error', message: e instanceof Error && e.message ? e.message : t.auth.signUp.resendFailed })
+    } finally {
+      setResending(false)
     }
   }
 
@@ -129,6 +151,28 @@ export default function LoginPage() {
           <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
             {error}
           </p>
+        )}
+
+        {canResend && emailValid && (
+          <div className="-mt-1 flex flex-col items-center text-center text-sm text-ink-muted">
+            <p>{login.notConfirmed}</p>
+            <button
+              type="button"
+              onClick={() => void resendConfirmation()}
+              disabled={resending}
+              className={`flex min-h-12 items-center rounded-lg px-2 font-bold text-navy underline underline-offset-4 disabled:opacity-70 ${focus}`}
+            >
+              {resending ? t.auth.signUp.sending : t.auth.signUp.resend}
+            </button>
+            {resendFeedback && (
+              <p
+                role={resendFeedback.type === 'error' ? 'alert' : 'status'}
+                className={resendFeedback.type === 'error' ? 'font-semibold text-danger' : 'text-ink-body'}
+              >
+                {resendFeedback.message}
+              </p>
+            )}
+          </div>
         )}
 
         <button
