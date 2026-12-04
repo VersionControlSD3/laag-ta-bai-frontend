@@ -79,9 +79,17 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
 
   useEffect(() => {
     if (hidden || status !== 'loading') return
-    const loadTimeout = window.setTimeout(() => setStatus('unavailable'), MAP_LOAD_TIMEOUT_MS)
+    const loadTimeout = window.setTimeout(() => {
+      console.error(`Explore map unavailable: no map tiles after ${MAP_LOAD_TIMEOUT_MS} ms.`)
+      setStatus('unavailable')
+    }, MAP_LOAD_TIMEOUT_MS)
     return () => window.clearTimeout(loadTimeout)
   }, [hidden, status])
+
+  // A build without the key makes no Google request, so nothing else would reach the console.
+  useEffect(() => {
+    if (!apiKey) console.error('Explore map unavailable: VITE_GOOGLE_MAPS_API_KEY was empty when the app was built.')
+  }, [apiKey])
 
   useEffect(() => {
     const host = container.current
@@ -89,8 +97,10 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
 
     let active = true
     let tilesListener: { remove: () => void } | undefined
-    const showUnavailable = () => {
-      if (active) setStatus('unavailable')
+    const showUnavailable = (reason: unknown) => {
+      if (!active) return
+      console.error('Explore map unavailable:', reason)
+      setStatus('unavailable')
     }
     window.addEventListener(MAPS_AUTH_FAILURE, showUnavailable)
 

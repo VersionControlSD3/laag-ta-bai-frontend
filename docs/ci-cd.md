@@ -30,7 +30,7 @@ CI still runs and nothing is deployed.
    | `VITE_API_URL` | The API URL for that environment (e.g. `https://laag-ta-bai-api.vercel.app`) |
    | `VITE_SUPABASE_URL` | Supabase project URL (dev project for Preview, prod project for Production) |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key. Public by design |
-   | `VITE_GOOGLE_MAPS_API_KEY` | Optional until the map is built; restrict it by HTTP referrer |
+   | `VITE_GOOGLE_MAPS_API_KEY` | Needed for the Explore map; restrict it by HTTP referrer |
 
    `VITE_` values are bundled into the browser app, so never put a secret in one.
    `vercel.json` disables Vercel's own Git auto-deploys so GitHub Actions is the only deployer.
@@ -65,4 +65,8 @@ CI still runs and nothing is deployed.
 - Reproduce CI locally: `npm ci && npm run lint && npm test && npm run build`.
 - Deploy job skipped: check `DEPLOY_ENABLED` and that CI passed on a **push** (PRs don't deploy).
 - Deploy job "Missing secret": the secret is missing from that GitHub Environment.
+- Explore shows "Map unavailable": the browser console says why. If the key was empty at build
+  time, add `VITE_GOOGLE_MAPS_API_KEY` to that Vercel environment (Preview for staging) for all
+  branches with **Sensitive** off (`vercel pull` cannot read sensitive values), then redeploy.
+  If Google rejects the key, add the site's URL to the key's HTTP referrer list.
 - Smoke test uses `vercel curl` (auth-aware) and is non-blocking for previews.

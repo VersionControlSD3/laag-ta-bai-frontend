@@ -239,3 +239,16 @@ it('fits the map to the landmarks when location is off', async () => {
   )
   expect(map.moveCamera).not.toHaveBeenCalled()
 })
+
+it('says in the console why the map is unavailable when the build has no key', async () => {
+  const { env } = await import('@/lib/env')
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  env.googleMapsApiKey = undefined
+  try {
+    render(<ExploreMap {...baseProps} />, { wrapper: MemoryRouter })
+    expect(screen.getByRole('status')).toHaveTextContent('Map unavailable')
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('VITE_GOOGLE_MAPS_API_KEY'))
+  } finally {
+    env.googleMapsApiKey = 'test-key'
+  }
+})
