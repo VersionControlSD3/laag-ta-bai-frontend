@@ -537,7 +537,8 @@ function AuthenticatedProfileContent({ me }: { me: Me }) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isBioOpen, setIsBioOpen] = useState(false)
   const bio = me.profile.bio?.trim() ?? ''
-  const bioCharacters = Array.from(bio)
+  // Graphemes, not code points, so flags and joined emoji are never cut in half.
+  const bioCharacters = Array.from(new Intl.Segmenter().segment(bio), (s) => s.segment)
   const hasBioPreview = bioCharacters.length > BIO_PREVIEW_LENGTH
   const bioPreview = hasBioPreview ? bioCharacters.slice(0, BIO_PREVIEW_LENGTH).join('') + '…' : bio
   const getEditFormData = () => {
@@ -643,19 +644,6 @@ function AuthenticatedProfileContent({ me }: { me: Me }) {
                 {me.profile.nationality}
               </p>
             )}
-            <p className="mt-1 text-xs leading-4 wrap-anywhere text-ink-muted">
-              {bio ? bioPreview : <span className="italic">{p.noBio}</span>}
-            </p>
-            {hasBioPreview && (
-              <button
-                type="button"
-                onClick={() => setIsBioOpen(true)}
-                aria-haspopup="dialog"
-                className="touch-target mt-1 flex min-h-12 items-center rounded-lg text-xs font-bold text-terracotta-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-              >
-                {p.seeMoreBio}
-              </button>
-            )}
           </div>
 
           {/* Edit / Editing Button */}
@@ -675,6 +663,21 @@ function AuthenticatedProfileContent({ me }: { me: Me }) {
             <span>{isEditOpen ? p.editing : p.edit}</span>
           </button>
         </div>
+
+        {/* Full width: beside the avatar and Edit button the column is only 65px at 320px. */}
+        <p className={`mt-3 text-xs leading-4 wrap-anywhere text-ink-muted ${hasBioPreview ? '' : 'whitespace-pre-line'}`}>
+          {bio ? bioPreview : <span className="italic">{p.noBio}</span>}
+        </p>
+        {hasBioPreview && (
+          <button
+            type="button"
+            onClick={() => setIsBioOpen(true)}
+            aria-haspopup="dialog"
+            className="touch-target mt-1 flex min-h-12 items-center rounded-lg text-xs font-bold text-terracotta-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          >
+            {p.seeMoreBio}
+          </button>
+        )}
 
         {me.badges.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-2 border-t border-ivory-line pt-3" aria-label={p.earnedBadges}>
@@ -699,7 +702,7 @@ function AuthenticatedProfileContent({ me }: { me: Me }) {
           closeLabel={p.closeBio}
           onClose={() => setIsBioOpen(false)}
         >
-          <div tabIndex={0} className="max-h-[50dvh] overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+          <div tabIndex={0} role="region" aria-labelledby="profile-bio-title" className="max-h-[50dvh] overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
             <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-ink">{bio}</p>
           </div>
         </ModalDialog>

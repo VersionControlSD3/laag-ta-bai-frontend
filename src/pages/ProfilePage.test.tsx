@@ -158,6 +158,16 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument()
   })
 
+  it('never splits a multi-code-point emoji at the preview limit', async () => {
+    signInDevUser()
+    const me = sampleMe()
+    me.profile.bio = 'a'.repeat(79) + '🇵🇭 and more'
+    mockFetch(() => ({ data: me }))
+    renderPage(<ProfilePage />, '/profile')
+
+    expect(await screen.findByText('a'.repeat(79) + '🇵🇭…')).toBeInTheDocument()
+  })
+
   it('uses translated labels and preserves emoji when the bio exceeds the preview limit', async () => {
     signInDevUser()
     writeJson('preferences', { language: 'ceb' })
