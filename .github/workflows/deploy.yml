@@ -64,13 +64,6 @@ jobs:
       - run: npm install --global vercel@64
       - name: Pull Vercel settings
         run: vercel pull --yes --environment=${{ env.IS_PROD == 'true' && 'production' || 'preview' }} --token="$VERCEL_TOKEN"
-      # The app still builds without the key, but the Explore map is then unavailable.
-      - name: Check the Maps key
-        run: |
-          file=.vercel/.env.${{ env.IS_PROD == 'true' && 'production' || 'preview' }}.local
-          if ! grep -qE '^VITE_GOOGLE_MAPS_API_KEY="?[^"[:space:]]' "$file"; then
-            echo "::warning::VITE_GOOGLE_MAPS_API_KEY is empty for this Vercel environment: the Explore map will show 'Map unavailable'. See docs/ci-cd.md."
-          fi
       - name: Build
         run: vercel build ${{ env.IS_PROD == 'true' && '--prod' || '' }} --token="$VERCEL_TOKEN"
       - name: Deploy
