@@ -1,5 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
+import { ApiError, api } from '@/api/client'
+import { useLandmarks } from '@/api/hooks'
+import type { CommuteRoute, LandmarkSummary } from '@/api/types'
+import { Loading } from '@/components/StateMessage'
 import { TopNavbar, focus } from '@/components/TopNavbar'
 import {
   BicycleOutlineIcon,
@@ -13,68 +18,62 @@ import {
   LocationIcon,
   WalletOutlineIcon,
 } from '@/components/icons/ionicons'
+import { useGeolocation } from '@/hooks/useGeolocation'
 import { useT } from '@/i18n'
+import { errorText } from '@/i18n/errors'
+import { formatDistance } from '@/lib/format'
 
 type CommuteLocationState = {
-  from?: string
-  to?: string
+  destination?: Pick<LandmarkSummary, 'id' | 'name'>
 }
 
-/**
- * Figma "Local Commute Page" (31b · Local Commute, /commute, node 326:937 / 325:429):
- * TopNavbar, Route Finder card (From / To fields + Find Route button), Suggested Route card
- * (Travel Time / Total Fare / Walking stats + 3 step-by-step markers), Modes of Transport list
- * (Jeepney recommended + Tricycle + E-Bike / E-Trike + Taxi / Grab), and Daily Tips horizontal rail.
- */
+const CURRENT_LOCATION = 'current-location'
+
 export default function LocalCommutePage() {
-  const c = useT().commute
-  const location = useLocation()
-  const state = (location.state ?? null) as CommuteLocationState | null
+  const t = useT()
+  const c = t.commute
+  const { state } = useLocation() as { state: CommuteLocationState | null }
+  const initialDestination = state?.destination
+  const [originId, setOriginId] = useState(CURRENT_LOCATION)
+  const [destinationId, setDestinationId] = useState(initialDestination?.id ?? '')
+  const geo = useGeolocation()
+  const landmarksQuery = useLandmarks({ limit: 100 })
+  const landmarks = landmarksQuery.data ?? []
+  const submission = useRef<AbortController | null>(null)
+  useEffect(() => () => submission.current?.abort(), [])
 
-  const [fromDraft, setFromDraft] = useState(() => state?.from?.trim() || c.routeFinder.defaultFrom)
-  const [toDraft, setToDraft] = useState(() => state?.to?.trim() || c.routeFinder.defaultTo)
-  const [activeRoute, setActiveRoute] = useState(() => ({
-    from: state?.from?.trim() || c.routeFinder.defaultFrom,
-    to: state?.to?.trim() || c.routeFinder.defaultTo,
-  }))
+  const routeSearch = useMutation({
+    mutationFn: async ({ signal }: { signal: AbortSignal }) => {
+      const landmark = landmarks.find(({ id }) => id === originId)
+      const coords = originId === CURRENT_LOCATION ? await geo.request() : null
+      if (signal.aborted) return null
+      const origin = coords ? { latitude: coords.lat, longitude: coords.lng } : landmark
+      if (!origin) return null
+      return api.findCommute({
+        origin: { latitude: origin.latitude, longitude: origin.longitude },
+        destinationLandmarkId: destinationId,
+      }, signal)
+    },
+  })
+  const sameLandmark = originId === destinationId
+  const result = routeSearch.data
+  const routeError = routeSearch.error instanceof ApiError && routeSearch.error.code.startsWith('commute_')
+    ? c.routeFinder.serviceUnavailable
+    : errorText(routeSearch.error, t)
 
-  function handleFindRoute(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const nextFrom = fromDraft.trim() || c.routeFinder.defaultFrom
-    const nextTo = toDraft.trim() || c.routeFinder.defaultTo
-    setFromDraft(nextFrom)
-    setToDraft(nextTo)
-    setActiveRoute({ from: nextFrom, to: nextTo })
+  function handleFindRoute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!destinationId || sameLandmark || submission.current) return
+    const controller = new AbortController()
+    submission.current = controller
+    void routeSearch.mutateAsync({ signal: controller.signal }).catch(() => {
+      // React Query exposes the error for the form to render.
+    }).finally(() => { submission.current = null })
   }
-
-  const steps = [
-    {
-      id: 'highway',
-      icon: <FootstepsIcon size={18} />,
-      discClass: 'bg-sage-soft text-sage-deep',
-      title: c.suggestedRoute.steps.highwayTitle,
-      body: c.suggestedRoute.steps.highwayBody,
-    },
-    {
-      id: 'jeepney',
-      icon: <BusOutlineIcon size={18} />,
-      discClass: 'bg-sage-soft text-sage-deep',
-      title: c.suggestedRoute.steps.jeepneyTitle,
-      body: c.suggestedRoute.steps.jeepneyBody,
-    },
-    {
-      id: 'destination',
-      icon: <LocationIcon size={18} />,
-      discClass: 'bg-ivory text-terracotta',
-      title: c.suggestedRoute.steps.walkToDestination(activeRoute.to),
-      body: c.suggestedRoute.steps.destinationBody,
-    },
-  ]
 
   const transportModes = [
     {
       id: 'jeepney',
-      recommended: true,
       icon: <BusOutlineIcon size={24} />,
       name: c.modes.jeepney.name,
       fare: c.modes.jeepney.fare,
@@ -82,7 +81,6 @@ export default function LocalCommutePage() {
     },
     {
       id: 'tricycle',
-      recommended: false,
       icon: <BicycleOutlineIcon size={24} />,
       name: c.modes.tricycle.name,
       fare: c.modes.tricycle.fare,
@@ -90,7 +88,6 @@ export default function LocalCommutePage() {
     },
     {
       id: 'ebike',
-      recommended: false,
       icon: <FlashOutlineIcon size={24} />,
       name: c.modes.ebike.name,
       fare: c.modes.ebike.fare,
@@ -98,7 +95,6 @@ export default function LocalCommutePage() {
     },
     {
       id: 'taxi',
-      recommended: false,
       icon: <CarOutlineIcon size={24} />,
       name: c.modes.taxi.name,
       fare: c.modes.taxi.fare,
@@ -135,53 +131,75 @@ export default function LocalCommutePage() {
       <TopNavbar title={c.title} titleAs="h1" />
 
       <main className="mx-auto flex max-w-md flex-col gap-8 pt-8">
-        {/* Route Finder Card */}
         <section aria-label={c.routeFinder.heading} className="px-6">
           <form
             onSubmit={handleFindRoute}
             className="flex flex-col gap-4 rounded-2xl border border-ivory-line bg-ivory-surface p-4 shadow-card"
           >
             <div className="flex items-stretch gap-3">
-              {/* Origin -> Destination Rail */}
               <div aria-hidden="true" className="flex w-5 shrink-0 flex-col items-center py-4">
                 <span className="size-3 shrink-0 rounded-full bg-navy" />
                 <span className="my-1.5 w-0.5 flex-1 border-l-2 border-dashed border-line-strong" />
                 <LocationIcon size={16} className="shrink-0 text-terracotta" />
               </div>
-
-              {/* Fields */}
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <label className="flex flex-col gap-0.5 rounded-xl bg-ivory px-4 py-2.5 focus-within:ring-2 focus-within:ring-navy">
-                  <span className="text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
-                    {c.routeFinder.from}
-                  </span>
-                  <input
-                    type="text"
+                  <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">{c.routeFinder.from}</span>
+                  <select
                     name="from"
-                    value={fromDraft}
-                    onChange={(e) => setFromDraft(e.target.value)}
-                    className="w-full min-w-0 bg-transparent text-base leading-6 font-medium text-ink focus:outline-none"
-                  />
+                    value={originId}
+                    disabled={routeSearch.isPending}
+                    onChange={(event) => {
+                      setOriginId(event.target.value)
+                      routeSearch.reset()
+                    }}
+                    className="w-full min-w-0 bg-ivory text-base font-medium text-ink focus:outline-none"
+                  >
+                    <option value={CURRENT_LOCATION}>{c.routeFinder.currentLocation}</option>
+                    {landmarks.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
                 </label>
-
                 <label className="flex flex-col gap-0.5 rounded-xl bg-ivory px-4 py-2.5 focus-within:ring-2 focus-within:ring-navy">
-                  <span className="text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
-                    {c.routeFinder.to}
-                  </span>
-                  <input
-                    type="text"
+                  <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">{c.routeFinder.to}</span>
+                  <select
                     name="to"
-                    value={toDraft}
-                    onChange={(e) => setToDraft(e.target.value)}
-                    className="w-full min-w-0 bg-transparent text-base leading-6 font-medium text-ink focus:outline-none"
-                  />
+                    required
+                    value={destinationId}
+                    disabled={routeSearch.isPending}
+                    onChange={(event) => {
+                      setDestinationId(event.target.value)
+                      routeSearch.reset()
+                    }}
+                    className="w-full min-w-0 bg-ivory text-base font-medium text-ink focus:outline-none"
+                  >
+                    <option value="">{c.routeFinder.chooseDestination}</option>
+                    {initialDestination && !landmarks.some(({ id }) => id === initialDestination.id) && (
+                      <option value={initialDestination.id}>{initialDestination.name}</option>
+                    )}
+                    {landmarks.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
                 </label>
               </div>
             </div>
-
+            {originId === CURRENT_LOCATION && <p className="text-sm text-ink-muted">{c.routeFinder.locationUse}</p>}
+            {landmarksQuery.isPending && <p role="status" className="text-sm text-ink-muted">{c.routeFinder.loadingLandmarks}</p>}
+            {landmarksQuery.isError && (
+              <p role="alert" className="text-sm text-danger">
+                {c.routeFinder.landmarkError}{' '}
+                <button type="button" onClick={() => void landmarksQuery.refetch()} className={`font-bold underline ${focus}`}>
+                  {t.common.tryAgain}
+                </button>
+              </p>
+            )}
+            {sameLandmark && <p role="alert" className="text-sm text-danger">{c.routeFinder.sameLandmark}</p>}
+            {routeSearch.isSuccess && routeSearch.data === null && geo.error && (
+              <p role="alert" className="text-sm text-danger">{t.common.location[geo.error]} {c.routeFinder.chooseOrigin}</p>
+            )}
+            {routeSearch.isError && <p role="alert" className="text-sm text-danger">{routeError}</p>}
             <button
               type="submit"
-              className={`touch-target flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base leading-6 font-bold text-on-navy shadow-navy transition-colors hover:bg-navy-pressed ${focus}`}
+              disabled={routeSearch.isPending || sameLandmark || !destinationId}
+              className={`touch-target flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base leading-6 font-bold text-on-navy shadow-navy transition-colors hover:bg-navy-pressed disabled:opacity-60 ${focus}`}
             >
               <CompassOutlineIcon size={20} />
               <span>{c.routeFinder.findRoute}</span>
@@ -189,70 +207,22 @@ export default function LocalCommutePage() {
           </form>
         </section>
 
-        {/* Suggested Route Section */}
-        <section aria-labelledby="suggested-route-heading" className="flex flex-col gap-4 px-6">
-          <div>
-            <h2 id="suggested-route-heading" className="text-2xl leading-8 font-bold text-ink">
-              {c.suggestedRoute.heading}
-            </h2>
-            <p className="text-sm leading-5 text-ink-muted">{c.suggestedRoute.subheading}</p>
-          </div>
-
-          <div className="flex flex-col gap-4 rounded-2xl border border-ivory-line bg-ivory-surface p-4 shadow-card">
-            {/* Summary Stats */}
-            <dl className="flex items-start justify-between gap-2">
-              <div className="flex flex-col">
-                <dt className="order-2 text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
-                  {c.suggestedRoute.travelTime}
-                </dt>
-                <dd className="order-1 font-mono text-xl leading-7 font-bold text-ink">
-                  {c.suggestedRoute.travelTimeValue}
-                </dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="order-2 text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
-                  {c.suggestedRoute.totalFare}
-                </dt>
-                <dd className="order-1 font-mono text-xl leading-7 font-bold text-ink">
-                  {c.suggestedRoute.totalFareValue}
-                </dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="order-2 text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
-                  {c.suggestedRoute.walking}
-                </dt>
-                <dd className="order-1 font-mono text-xl leading-7 font-bold text-ink">
-                  {c.suggestedRoute.walkingValue}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="h-px w-full bg-ivory-line" />
-
-            {/* Route Steps */}
-            <ol className="flex flex-col">
-              {steps.map((step, index) => {
-                const isLast = index === steps.length - 1
-                return (
-                  <li key={step.id} className="flex items-start gap-3">
-                    <div className="flex flex-col items-center self-stretch">
-                      <span
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-full ${step.discClass}`}
-                      >
-                        {step.icon}
-                      </span>
-                      {!isLast && <span className="w-0.5 flex-1 bg-ivory-line" />}
-                    </div>
-                    <div className={`min-w-0 flex-1 pt-1 ${isLast ? '' : 'pb-4'}`}>
-                      <h3 className="text-base leading-6 font-bold text-ink">{step.title}</h3>
-                      <p className="text-sm leading-5 text-ink-body">{step.body}</p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </div>
-        </section>
+        {routeSearch.isPending && <Loading label={c.routeFinder.findingRoute} />}
+        {result && (
+          <section aria-labelledby="suggested-route-heading" className="flex flex-col gap-4 px-6">
+            <div>
+              <h2 id="suggested-route-heading" className="text-2xl leading-8 font-bold text-ink">{c.suggestedRoute.heading}</h2>
+              <p className="text-sm text-ink-muted">{result.destination.name}</p>
+            </div>
+            {result.status === 'no_routes' ? (
+              <p role="status" className="text-sm text-ink-muted">{c.suggestedRoute.noRoutes}</p>
+            ) : (
+              result.routes.map((route, index) => (
+                <RouteCard key={index} route={route} number={result.routes.length > 1 ? index + 1 : undefined} />
+              ))
+            )}
+          </section>
+        )}
 
         {/* Modes of Transport Section */}
         <section aria-labelledby="transport-modes-heading" className="flex flex-col gap-4 px-6">
@@ -264,21 +234,13 @@ export default function LocalCommutePage() {
             {transportModes.map((mode) => (
               <li
                 key={mode.id}
-                className={`flex items-start gap-4 rounded-2xl bg-ivory-surface p-4 shadow-card ${
-                  mode.recommended ? 'border-[1.5px] border-navy' : 'border border-ivory-line'
-                }`}
+                className="flex items-start gap-4 rounded-2xl border border-ivory-line bg-ivory-surface p-4 shadow-card"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage-deep">
                   {mode.icon}
                 </span>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  {mode.recommended && (
-                    <p className="text-[0.625rem] leading-[0.875rem] font-bold tracking-[0.1em] text-terracotta-ink uppercase">
-                      {c.modes.bestForTrip}
-                    </p>
-                  )}
-
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="min-w-0 flex-1 text-lg leading-7 font-bold text-ink">{mode.name}</h3>
                     <span className="shrink-0 rounded-md bg-navy-soft px-2 py-1 font-mono text-xs leading-4 font-bold text-navy">
@@ -325,6 +287,62 @@ export default function LocalCommutePage() {
           </ul>
         </section>
       </main>
+    </div>
+  )
+}
+
+function RouteCard({ route, number }: { route: CommuteRoute; number?: number }) {
+  const c = useT().commute.suggestedRoute
+  const walkingMeters = route.steps.reduce((sum, step) => sum + (step.travelMode === 'WALK' ? step.distanceMeters : 0), 0)
+  const summary = [
+    { label: c.travelTime, value: c.minutes(Math.ceil(route.durationSeconds / 60)) },
+    { label: c.totalFare, value: route.fareText ?? c.fareUnavailable },
+    { label: c.walking, value: formatDistance(walkingMeters) },
+  ]
+  const agencies = [...new Set(route.steps.flatMap((step) =>
+    step.transit?.agencies.flatMap(({ name, uri }) => name ?? uri ?? []) ?? [],
+  ))]
+
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-ivory-line bg-ivory-surface p-4 shadow-card">
+      {number !== undefined && <h3 className="font-bold">{c.routeNumber(number)}</h3>}
+      <dl className="grid grid-cols-3 gap-2">
+        {summary.map(({ label, value }) => (
+          <div key={label} className="flex min-w-0 flex-col">
+            <dt className="order-2 text-xs font-bold text-ink-muted uppercase">{label}</dt>
+            <dd className="order-1 text-sm font-bold break-words text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {route.steps.length > 0 && (
+        <ol className="flex flex-col border-t border-ivory-line pt-3">
+          {route.steps.map((step, index) => {
+            const walking = step.travelMode === 'WALK'
+            const transit = step.transit
+            const line = [transit?.lineCode, transit?.lineName].filter(Boolean).join(' · ')
+            const stops = [transit?.departureStop, transit?.arrivalStop].filter(Boolean).join(' → ')
+            return (
+              <li key={index} className="flex items-start gap-3 pb-3 last:pb-0">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-deep" aria-hidden="true">
+                  {walking ? <FootstepsIcon size={18} /> : <BusOutlineIcon size={18} />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-bold text-ink">{step.instruction || (walking ? c.walk : line || c.takeTransit)}</p>
+                  {step.instruction && line && <p className="text-sm text-ink-body">{line}</p>}
+                  {stops && <p className="text-sm text-ink-body">{stops}</p>}
+                  <p className="text-sm text-ink-muted">
+                    {formatDistance(step.distanceMeters)} · {c.minutes(Math.ceil(step.durationSeconds / 60))}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      <p className="text-xs font-normal text-ink-muted">
+        <span translate="no" className="whitespace-nowrap">Google Maps</span>
+        {agencies.length > 0 && <> · {agencies.join(', ')}</>}
+      </p>
     </div>
   )
 }

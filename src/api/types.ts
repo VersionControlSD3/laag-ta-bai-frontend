@@ -29,6 +29,43 @@ export type LandmarkSummary = {
 
 export type Landmark = LandmarkSummary & { story: LandmarkStory }
 
+export type CommuteOrigin = { latitude: number; longitude: number }
+export type CommuteRequest = { origin: CommuteOrigin; destinationLandmarkId: string }
+
+export type CommuteStep = {
+  travelMode: string
+  instruction: string | null
+  distanceMeters: number
+  durationSeconds: number
+  transit: {
+    lineName: string | null
+    lineCode: string | null
+    vehicleType: string | null
+    headsign: string | null
+    departureStop: string | null
+    arrivalStop: string | null
+    departureTime: string | null
+    arrivalTime: string | null
+    stopCount: number | null
+    agencies: { name: string | null; uri: string | null }[]
+  } | null
+}
+
+export type CommuteRoute = {
+  distanceMeters: number
+  durationSeconds: number
+  encodedPolyline: string | null
+  fareText: string | null
+  steps: CommuteStep[]
+}
+
+export type CommuteResult = {
+  provider: 'google_routes'
+  status: 'ok' | 'no_routes'
+  destination: CommuteOrigin & { id: string; name: string }
+  routes: CommuteRoute[]
+}
+
 export type QuestProgress = {
   id: string
   title: string
