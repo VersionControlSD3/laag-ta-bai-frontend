@@ -116,6 +116,87 @@ describe('ProfilePage', () => {
     expect(within(badgeList).getByText('Old Cebu Walker')).toBeInTheDocument()
   })
 
+  it('shows the full long bio in a dialog and restores focus when it closes', async () => {
+    signInDevUser()
+    const me = sampleMe()
+    me.profile.bio = 'I enjoy exploring the heritage sites of Cebu and sharing their stories with fellow travelers.\nMy next stop is Fort San Pedro.'
+    mockFetch(() => ({ data: me }))
+    const user = userEvent.setup()
+    renderPage(<ProfilePage />, '/profile')
+
+    const seeMore = await screen.findByRole('button', { name: 'See more' })
+    expect(screen.getByText(Array.from(me.profile.bio).slice(0, 80).join('') + '…')).toBeInTheDocument()
+    expect(screen.queryByText(me.profile.bio, { exact: true })).not.toBeInTheDocument()
+    await user.click(seeMore)
+
+    const dialog = screen.getByRole('dialog', { name: 'Travel bio' })
+    expect(within(dialog).getByText(me.profile.bio, { normalizer: (text) => text })).toHaveClass('whitespace-pre-wrap')
+    const close = within(dialog).getByRole('button', { name: 'Close bio' })
+    expect(close).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(within(dialog).getByText(me.profile.bio, { normalizer: (text) => text }).parentElement).toHaveFocus()
+    await user.tab()
+    expect(close).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(seeMore).toHaveFocus()
+
+    await user.click(seeMore)
+    await user.click(screen.getByRole('button', { name: 'Close bio' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(seeMore).toHaveFocus()
+  })
+
+  it('shows a bio of 80 characters in full without a see-more action', async () => {
+    signInDevUser()
+    const me = sampleMe()
+    me.profile.bio = '🌴'.repeat(80)
+    mockFetch(() => ({ data: me }))
+    renderPage(<ProfilePage />, '/profile')
+
+    expect(await screen.findByText(me.profile.bio)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument()
+  })
+
+  it('never splits a multi-code-point emoji at the preview limit', async () => {
+    signInDevUser()
+    const me = sampleMe()
+    me.profile.bio = 'a'.repeat(79) + '🇵🇭 and more'
+    mockFetch(() => ({ data: me }))
+    renderPage(<ProfilePage />, '/profile')
+
+    expect(await screen.findByText('a'.repeat(79) + '🇵🇭…')).toBeInTheDocument()
+  })
+
+  it('uses translated labels and preserves emoji when the bio exceeds the preview limit', async () => {
+    signInDevUser()
+    writeJson('preferences', { language: 'ceb' })
+    const me = sampleMe()
+    me.profile.language = 'ceb'
+    me.profile.bio = '🌴'.repeat(81)
+    mockFetch(() => ({ data: me }))
+    const user = userEvent.setup()
+    renderPage(<ProfilePage />, '/profile')
+
+    const seeMore = await screen.findByRole('button', { name: 'Tan-awa ang tibuok bio' })
+    expect(screen.getByText('🌴'.repeat(80) + '…')).toBeInTheDocument()
+    await user.click(seeMore)
+    const dialog = screen.getByRole('dialog', { name: 'Bio sa paglaag' })
+    expect(within(dialog).getByText(me.profile.bio)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Isira ang bio' })).toHaveFocus()
+  })
+
+  it('shows the placeholder for a blank bio without a see-more action', async () => {
+    signInDevUser()
+    const me = sampleMe()
+    me.profile.bio = '   '
+    mockFetch(() => ({ data: me }))
+    renderPage(<ProfilePage />, '/profile')
+
+    expect(await screen.findByText('No travel bio yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument()
+  })
+
   it('saves profile edits via PATCH /v1/me (useUpdateMe) and refreshes the displayed profile', async () => {
     signInDevUser()
     let currentMe = sampleMe()
