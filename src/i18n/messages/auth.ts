@@ -113,6 +113,7 @@ export const auth = defineMessages(
       sending: 'Sending…',
       submit: 'Send Reset Link',
       sent: 'Your secure reset link is on its way.',
+      backToLogin: 'Back to log in',
     },
     reset: {
       title: 'Reset Password',
@@ -256,6 +257,7 @@ export const auth = defineMessages(
       sending: 'Nagpadala…',
       submit: 'Ipadala ang Link',
       sent: 'Padulong na ang imong luwas nga link sa pag-reset.',
+      backToLogin: 'Balik sa pag-log in',
     },
     reset: {
       title: 'I-reset ang Password',

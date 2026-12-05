@@ -39,6 +39,7 @@ function renderForgotPassword(overrides: Partial<AuthState> = {}) {
     [
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/', element: <h1>Explore</h1> },
+      { path: '/login', element: <h1>Log in</h1> },
     ],
     { initialEntries: ['/forgot-password'] },
   )
@@ -63,6 +64,13 @@ describe('forgot password page', () => {
     expect(emailInput).toHaveAttribute('autocomplete', 'email')
     expect(emailInput).toHaveAttribute('placeholder', 'explorer@example.com')
     expect(screen.getByRole('button', { name: 'Send Reset Link' })).toBeInTheDocument()
+  })
+
+  it('returns to the login page from the back link', async () => {
+    const user = userEvent.setup()
+    const { router } = renderForgotPassword()
+    await user.click(screen.getByRole('link', { name: 'Back to log in' }))
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('validates empty and invalid email addresses and clears the error on edit', async () => {
