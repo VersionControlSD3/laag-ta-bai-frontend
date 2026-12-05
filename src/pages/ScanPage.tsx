@@ -15,7 +15,7 @@ import { LandmarkRow } from '@/components/LandmarkCard'
 import { ErrorMessage } from '@/components/StateMessage'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useT } from '@/i18n'
-import { ACCEPTED_IMAGE_TYPES, MIN_LONG_SIDE, MIN_SHORT_SIDE, validateImage } from '@/lib/image'
+import { ACCEPTED_IMAGE_TYPES, MIN_IMAGE_SIDE, validateImage } from '@/lib/image'
 import { formatDistance } from '@/lib/format'
 import { readJson, writeJson } from '@/lib/storage'
 import type { ScanMatchState } from '@/pages/LandmarkPage'
@@ -298,8 +298,7 @@ export default function ScanPage() {
       const width = video?.videoWidth ?? 0
       const height = video?.videoHeight ?? 0
       const short = Math.min(width, height)
-      const long = Math.max(width, height)
-      if (video && short >= MIN_SHORT_SIDE && long >= MIN_LONG_SIDE) {
+      if (video && short >= MIN_IMAGE_SIDE) {
         const canvas = document.createElement('canvas')
         canvas.width = width
         canvas.height = height

@@ -114,7 +114,7 @@ describe('ScanPage', () => {
     expect(clickSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('falls back to native camera input when live video resolution is below 1280x720 (e.g. 640x480)', async () => {
+  it('falls back to native camera input when live video resolution is below 256px (e.g. 200x150)', async () => {
     writeJson(CAMERA_RATIONALE_KEY, true)
     const stream = createMockStream()
     const getUserMedia = vi.fn().mockResolvedValue(stream.stream)
@@ -125,8 +125,8 @@ describe('ScanPage', () => {
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
 
     const video = screen.getByLabelText('Live camera viewfinder')
-    Object.defineProperty(video, 'videoWidth', { value: 640, configurable: true })
-    Object.defineProperty(video, 'videoHeight', { value: 480, configurable: true })
+    Object.defineProperty(video, 'videoWidth', { value: 200, configurable: true })
+    Object.defineProperty(video, 'videoHeight', { value: 150, configurable: true })
 
     const cameraInput = screen.getByTestId('camera-input') as HTMLInputElement
     const clickSpy = vi.spyOn(cameraInput, 'click')
@@ -134,6 +134,27 @@ describe('ScanPage', () => {
 
     expect(clickSpy).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('accepts a 1024x509 gallery upload and rejects a tiny 200x150 thumbnail', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-upload')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const scans = mockScanApi([
+      { ...base, status: 'unrecognized', candidateSource: 'popular', inCebu: true, candidates: [temple] },
+    ])
+
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 509, close: vi.fn() }))
+    renderPage(<ScanPage />, '/scan')
+
+    await upload()
+    expect(await screen.findByAltText('Your photo')).toBeInTheDocument()
+    expect(scans).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 200, height: 150, close: vi.fn() }))
+    await upload()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The photo is too small (minimum 256×256).')
+    expect(scans).toHaveLength(1)
   })
 
   it('captures a 1280x720+ live video frame on Take photo and returns to Live camera in one tap', async () => {
