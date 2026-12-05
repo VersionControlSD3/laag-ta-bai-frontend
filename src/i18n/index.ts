@@ -11,12 +11,13 @@ import { legal } from './messages/legal'
 import { mastery } from './messages/mastery'
 import { onboarding } from './messages/onboarding'
 import { profile } from './messages/profile'
+import { rewards } from './messages/rewards'
 import { scan } from './messages/scan'
 import { isLanguage, type Language } from './types'
 
 export { isLanguage, type Language } from './types'
 
-const namespaces = { archives, auth, chat, common, commute, explore, landmark, legal, mastery, onboarding, profile, scan }
+const namespaces = { archives, auth, chat, common, commute, explore, landmark, legal, mastery, onboarding, profile, rewards, scan }
 type Namespaces = typeof namespaces
 
 export type Messages = { [K in keyof Namespaces]: Namespaces[K]['en'] }

@@ -13,6 +13,8 @@ import SplashScreenPage from '@/pages/SplashScreenPage'
 const tab = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default })
 const LandmarkPage = lazy(() => import('@/pages/LandmarkPage'))
 const LocalCommutePage = lazy(() => import('@/pages/LocalCommutePage'))
+const PartnerQrScanPage = lazy(() => import('@/pages/PartnerQrScanPage'))
+const PartnerRedeemPage = lazy(() => import('@/pages/PartnerRedeemPage'))
 const ChatPage = lazy(() => import('@/pages/ChatPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
 const PermissionsPage = lazy(() => import('@/pages/PermissionsPage'))
@@ -64,6 +66,8 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: 'commute', element: page(<LocalCommutePage />) },
+      { path: 'mastery/redeem', element: page(<PartnerQrScanPage />) },
+      { path: 'partner/:qrToken', element: page(<PartnerRedeemPage />) },
       { path: 'landmarks/:id', element: page(<LandmarkPage />) },
       { path: 'landmarks/:id/chat', element: page(<ChatPage />) },
       { path: 'profile/permissions', element: page(<ProfilePage />) },
