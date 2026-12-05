@@ -266,10 +266,8 @@ export default function PartnerQrScanPage() {
   }
 
   return (
-    <div
-      data-palette="light"
-      className="mx-auto flex min-h-dvh max-w-md flex-col bg-linear-to-b from-navy-pressed via-navy to-navy-pressed text-on-navy"
-    >
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-linear-to-b from-navy-pressed via-navy to-navy-pressed">
+      <div data-palette="light" className="flex flex-1 flex-col text-on-navy">
       {/* Top Bar */}
       <header className="flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <Link
@@ -375,12 +373,10 @@ export default function PartnerQrScanPage() {
           )}
         </div>
       </section>
+      </div>
 
       {/* Bottom Conversion Info & Manual Code Sheet */}
-      <section
-        data-palette={undefined}
-        className="flex flex-col gap-3.5 rounded-t-[2rem] bg-ivory-surface px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink shadow-sheet"
-      >
+      <section className="flex flex-col gap-3.5 rounded-t-[2rem] bg-ivory-surface px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink shadow-sheet">
         <div className="flex items-center gap-3.5 rounded-2xl bg-sage-soft px-4 py-3.5">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ivory-surface text-navy shadow-xs">
             <WalletOutlineIcon size={22} />
