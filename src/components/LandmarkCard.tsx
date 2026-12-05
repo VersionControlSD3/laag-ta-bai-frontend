@@ -1,16 +1,25 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LandmarkSummary } from '@/api/types'
-import { ArrowForwardIcon, LocationOutlineIcon, MapOutlineIcon, StarIcon } from '@/components/icons/ionicons'
+import { ArrowForwardIcon, LocationOutlineIcon, StarIcon } from '@/components/icons/ionicons'
 import { useT } from '@/i18n'
 import { formatDistance, formatFee } from '@/lib/format'
 
+export const PLACEHOLDER_LANDMARK_IMAGE = '/landmarks/placeholder.svg'
+
 export function LandmarkImage({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
-  return src ? (
-    <img src={src} alt={alt} loading="lazy" className={`object-cover ${className ?? ''}`} />
-  ) : (
-    <div className={`flex items-center justify-center bg-sage-soft text-sage-deep ${className ?? ''}`} aria-hidden>
-      <MapOutlineIcon size={32} />
-    </div>
+  const trimmed = src?.trim() || null
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const effectiveSrc = !trimmed || failedSrc === trimmed ? PLACEHOLDER_LANDMARK_IMAGE : trimmed
+
+  return (
+    <img
+      src={effectiveSrc}
+      alt={alt}
+      loading="lazy"
+      onError={trimmed && failedSrc !== trimmed ? () => setFailedSrc(trimmed) : undefined}
+      className={`object-cover ${className ?? ''}`}
+    />
   )
 }
 

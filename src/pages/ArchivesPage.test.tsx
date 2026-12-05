@@ -285,4 +285,20 @@ describe('ArchivesPage', () => {
     expect(container.querySelector('[class*="text-white"], [class*="bg-slate"]')).toBeNull()
     expect(container.querySelector('[class*="text-[10px]"], [class*="text-[11px]"]')).toBeNull()
   })
+
+  it('shows the placeholder banner image for scanned landmarks without an imageUrl in saved places and history', async () => {
+    signIn()
+    const scannedSpot: Landmark = { ...cross, id: 'tops-cebu', name: 'Tops Cebu', imageUrl: null }
+    writeJson('bookmarks', [bookmark(scannedSpot)])
+    mockApi([visitAt(0, 11, { landmarkId: scannedSpot.id, source: 'scan', xpAwarded: 50 })], [scannedSpot])
+
+    renderPage(<ArchivesPage />, '/archives')
+
+    const favorites = await screen.findByRole('region', { name: /Bookmarked Landmarks/i })
+    expect(favorites.querySelector('img')).toHaveAttribute('src', '/landmarks/placeholder.svg')
+
+    const history = screen.getByRole('region', { name: /Visit History/i })
+    await within(history).findByRole('link', { name: /Tops Cebu/ })
+    expect(history.querySelector('img')).toHaveAttribute('src', '/landmarks/placeholder.svg')
+  })
 })
