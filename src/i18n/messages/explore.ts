@@ -23,7 +23,7 @@ export const explore = defineMessages(
     seeNear: "See what's near you",
     shareLocation: 'Share location',
     rationale:
-      'Share your location to see where you are and sort landmarks by distance. Your coordinates are sent to our server only to sort nearby landmarks and verify scans. Google Maps receives the map area you view.',
+      'Share your location to see where you are and sort landmarks by distance. Your coordinates are sent to our server only to sort nearby landmarks, verify scans and, when you ask for commute directions, to find a transit route with Google. Google Maps receives the map area you view.',
     locationOff: 'Location is off',
     notFound: "We couldn't find you",
     deniedBody:
@@ -77,7 +77,7 @@ export const explore = defineMessages(
     seeNear: 'Tan-awa kung unsa ang duol nimo',
     shareLocation: 'Ipaambit ang lokasyon',
     rationale:
-      'Ipaambit ang imong lokasyon aron makita kung asa ka ug mahan-ay ang mga landmark sumala sa gilay-on. Ipadala ang imong coordinates sa among server para lang mahan-ay ang mga duol nga landmark ug masusi ang mga scan. Madawat sa Google Maps ang bahin sa mapa nga imong gitan-aw.',
+      'Ipaambit ang imong lokasyon aron makita kung asa ka ug mahan-ay ang mga landmark sumala sa gilay-on. Ipadala ang imong coordinates sa among server para lang mahan-ay ang mga duol nga landmark, masusi ang mga scan ug, kon mangayo ka og direksyon sa sakay, makapangita og ruta sa sakyanan uban sa Google. Madawat sa Google Maps ang bahin sa mapa nga imong gitan-aw.',
     locationOff: 'Patay ang lokasyon',
     notFound: 'Wala ka namo makit-i',
     deniedBody:

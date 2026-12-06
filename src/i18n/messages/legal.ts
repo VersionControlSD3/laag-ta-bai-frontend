@@ -50,7 +50,7 @@ export const legal = defineMessages(
         },
         {
           heading: 'Location and camera',
-          body: 'We use your location to show your position on the Explore map, sort nearby landmarks, and verify scans. The map draws your precise location pin in your browser. Google Maps receives the map area you view, which can include the area around your pin when you zoom in. Photos are used only when you run a scan, to identify the landmark. Neither is collected in the background.',
+          body: 'We use your location to show your position on the Explore map, sort nearby landmarks, and verify scans. If you start Local Commute from your current location, your coordinates are sent to our server and to Google to find a transit route; they are not saved. The map draws your precise location pin in your browser. Google Maps receives the map area you view, which can include the area around your pin when you zoom in. Photos are used only when you run a scan, to identify the landmark. Neither is collected in the background.',
         },
         {
           heading: 'Where it is stored',
@@ -114,7 +114,7 @@ export const legal = defineMessages(
         },
         {
           heading: 'Lokasyon ug camera',
-          body: 'Gamiton namo ang imong lokasyon aron ipakita kung asa ka sa mapa sa Suroy, mahan-ay ang mga duol nga landmark, ug masusi ang mga scan. Ang mapa magbutang sa eksaktong pin sa imong lokasyon sulod sa imong browser. Madawat sa Google Maps ang bahin sa mapa nga imong gitan-aw, lakip ang palibot sa imong pin kung mo-zoom in ka. Ang mga litrato gamiton lang kung mo-scan ka, aron mailhan ang landmark. Walay usa niini nga kolektahon sa background.',
+          body: 'Gamiton namo ang imong lokasyon aron ipakita kung asa ka sa mapa sa Suroy, mahan-ay ang mga duol nga landmark, ug masusi ang mga scan. Kon magsugod ka sa Lokal nga Sakay gikan sa imong lokasyon karon, ipadala ang imong coordinates sa among server ug sa Google aron makapangita og ruta sa sakyanan; dili kini i-save. Ang mapa magbutang sa eksaktong pin sa imong lokasyon sulod sa imong browser. Madawat sa Google Maps ang bahin sa mapa nga imong gitan-aw, lakip ang palibot sa imong pin kung mo-zoom in ka. Ang mga litrato gamiton lang kung mo-scan ka, aron mailhan ang landmark. Walay usa niini nga kolektahon sa background.',
         },
         {
           heading: 'Asa kini gitipigan',

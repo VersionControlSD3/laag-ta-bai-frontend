@@ -58,7 +58,7 @@ describe('ExplorePage', () => {
     const nearbyRequests = () => fetchSpy.mock.calls.filter(([input]) => String(input).includes('radiusKm'))
     renderPage(<ExplorePage />)
 
-    expect(screen.getByText(/sent to our server only to sort nearby landmarks and verify scans/)).toBeInTheDocument()
+    expect(screen.getByText(/sent to our server only to sort nearby landmarks, verify scans/)).toBeInTheDocument()
     expect(screen.getByText(/Google Maps receives the map area you view/)).toBeInTheDocument()
     // Hero banner: Cebu, PH pill and Saved bookmark button (no redundant top-right Scan button).
     const hero = screen.getByRole('banner')
