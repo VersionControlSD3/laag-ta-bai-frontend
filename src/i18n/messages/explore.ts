@@ -53,6 +53,7 @@ export const explore = defineMessages(
       viewDetails: ', view details',
       closePreview: (name: string) => `Close ${name} preview`,
       localCommute: 'Local Commute',
+      localCommuteHint: 'Jeepney, bus & transit routes across Cebu',
     },
   },
   {
@@ -107,6 +108,7 @@ export const explore = defineMessages(
       viewDetails: ', tan-awa ang detalye',
       closePreview: (name: string) => `Sirad-i ang preview sa ${name}`,
       localCommute: 'Lokal nga Sakay',
+      localCommuteHint: 'Mga ruta sa jeepney, bus ug sakyanan sa Sugbo',
     },
   },
 )

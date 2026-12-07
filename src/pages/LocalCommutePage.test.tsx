@@ -86,7 +86,7 @@ describe('LocalCommutePage', () => {
     expect(within(suggestedSection).getByRole('heading', { name: 'Walk to Fort San Pedro' })).toBeInTheDocument()
   })
 
-  it('navigates from Explore map Local Commute pill to /commute', async () => {
+  it('navigates from Explore Local Commute button to /commute', async () => {
     writeJson('preferences', { onboarded: true, language: 'en' })
     mockFetch(() => ({ data: [magellanSummary] }))
     renderRoutes(routes, '/')
@@ -94,6 +94,7 @@ describe('LocalCommutePage', () => {
     const mapRegion = await screen.findByRole('region', { name: 'Explore map' })
     const commuteLink = within(mapRegion).getByRole('link', { name: 'Local Commute' })
     expect(commuteLink).toHaveAttribute('href', '/commute')
+    expect(commuteLink).toHaveAccessibleDescription('Jeepney, bus & transit routes across Cebu')
 
     await userEvent.click(commuteLink)
     expect(await screen.findByRole('heading', { name: 'Local Commute', level: 1 })).toBeInTheDocument()
