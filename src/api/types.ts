@@ -142,3 +142,52 @@ export type AuthResult = {
   /** Null when Supabase still needs the email confirmed. */
   session: AuthSession | null
 }
+
+/** `POST /v1/commute` body (openapi `CommuteInput`, SRS 3.1.5). */
+export type CommuteInput = {
+  origin: { latitude: number; longitude: number }
+  destinationLandmarkId: string
+  /** RFC 3339; the API accepts 7 days back through 100 days ahead and defaults to now. */
+  departureTime?: string
+  preference?: 'LESS_WALKING' | 'FEWER_TRANSFERS'
+}
+
+export type CommuteTransit = {
+  lineName: string | null
+  lineCode: string | null
+  /** Google vehicle type, e.g. BUS, SHARE_TAXI, FERRY. */
+  vehicleType: string | null
+  headsign: string | null
+  departureStop: string | null
+  arrivalStop: string | null
+  departureTime: string | null
+  arrivalTime: string | null
+  stopCount: number | null
+  agencies: { name: string | null; uri: string | null }[]
+}
+
+export type CommuteStep = {
+  /** Usually WALK or TRANSIT. */
+  travelMode: string
+  instruction: string | null
+  distanceMeters: number
+  durationSeconds: number
+  transit: CommuteTransit | null
+}
+
+export type CommuteRoute = {
+  distanceMeters: number
+  durationSeconds: number
+  encodedPolyline: string | null
+  /** Google's localized fare when known; null does not mean free. */
+  fareText: string | null
+  steps: CommuteStep[]
+}
+
+/** Routes come sorted by walking distance, then journey time; the first is the suggestion. */
+export type CommuteResult = {
+  provider: 'google_routes'
+  status: 'ok' | 'no_routes'
+  destination: { id: string; name: string; latitude: number; longitude: number }
+  routes: CommuteRoute[]
+}
