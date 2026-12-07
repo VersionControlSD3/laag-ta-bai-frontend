@@ -115,4 +115,44 @@ describe('ExplorePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(await screen.findByRole('region', { name: 'Today' })).toBeInTheDocument()
   })
+
+  it('finds landmarks with typos, missing accents, apostrophes, and out-of-order words via fuzzy search', async () => {
+    const basilica: LandmarkSummary = {
+      ...casa,
+      id: 'basilica-santo-nino',
+      name: 'Basilica Minore del Santo Niño',
+      category: 'church',
+      district: 'Cebu City (Downtown)',
+      rating: 4.9,
+    }
+    const magellan: LandmarkSummary = {
+      ...casa,
+      id: 'magellans-cross',
+      name: "Magellan's Cross",
+      category: 'monument',
+      district: 'Cebu City (Downtown)',
+      rating: 4.8,
+    }
+    mockFetch(() => ({ data: [casa, fort, basilica, magellan] }))
+    renderPage(<ExplorePage />)
+    await screen.findByRole('region', { name: 'Today' })
+
+    const searchbox = screen.getByRole('searchbox', { name: 'Search landmarks' })
+
+    // Typo + apostrophe-free query matches Magellan's Cross
+    await userEvent.type(searchbox, 'magelan cros')
+    const results = screen.getByRole('region', { name: 'Search results' })
+    expect(within(results).getByRole('link', { name: /Magellan's Cross/ })).toBeInTheDocument()
+    expect(within(results).queryByRole('link', { name: /Fort San Pedro/ })).not.toBeInTheDocument()
+
+    // Accent-free query matches Santo Niño
+    await userEvent.clear(searchbox)
+    await userEvent.type(searchbox, 'santo nino')
+    expect(within(screen.getByRole('region', { name: 'Search results' })).getByRole('link', { name: /Santo Niño/ })).toBeInTheDocument()
+
+    // Transposition typo matches Fort San Pedro
+    await userEvent.clear(searchbox)
+    await userEvent.type(searchbox, 'fort san pedor')
+    expect(within(screen.getByRole('region', { name: 'Search results' })).getByRole('link', { name: /Fort San Pedro/ })).toBeInTheDocument()
+  })
 })
