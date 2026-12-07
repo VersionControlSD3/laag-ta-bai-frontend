@@ -1,7 +1,7 @@
-// Supported photo formats and practical bounds before upload.
-// Blocks tiny thumbnails/icons while accepting varied aspect ratios and smaller clear gallery photos.
+// SRS 3.1.1.1.c (pending SRS revision from 720p to 480px minimum short side): JPEG, PNG or HEIC before upload.
+// Blocks low-detail thumbnails while accepting varied aspect ratios (e.g. 1024x509) and clear 480p+ photos.
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/heif']
-export const MIN_IMAGE_SIDE = 256
+export const MIN_IMAGE_SIDE = 480
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 /** `reason` is a key of `t.common.image`, so the screen shows it in the current language. */

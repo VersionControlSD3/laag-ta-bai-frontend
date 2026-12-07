@@ -16,10 +16,18 @@ describe('checkImageMeta', () => {
     expect(checkImageMeta(file('image/jpeg'), { width: 1280, height: 500 })).toEqual({ ok: true })
     expect(checkImageMeta(file('image/jpeg'), { width: 640, height: 480 })).toEqual({ ok: true })
     expect(checkImageMeta(file('image/jpeg'), { width: 800, height: 600 })).toEqual({ ok: true })
-    expect(checkImageMeta(file('image/jpeg'), { width: 256, height: 256 })).toEqual({ ok: true })
+    expect(checkImageMeta(file('image/jpeg'), { width: 480, height: 480 })).toEqual({ ok: true })
   })
-  it('rejects tiny unusable thumbnails below 256px on the shortest side', () => {
+  it('rejects low-resolution photos below 480px on the shortest side', () => {
     expect(checkImageMeta(file('image/jpeg'), { width: 200, height: 200 })).toEqual({
+      ok: false,
+      reason: 'dimensions',
+    })
+    expect(checkImageMeta(file('image/jpeg'), { width: 256, height: 256 })).toEqual({
+      ok: false,
+      reason: 'dimensions',
+    })
+    expect(checkImageMeta(file('image/jpeg'), { width: 479, height: 480 })).toEqual({
       ok: false,
       reason: 'dimensions',
     })
