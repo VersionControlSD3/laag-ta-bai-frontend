@@ -16,6 +16,7 @@ import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useT } from '@/i18n'
 import { CATEGORIES } from '@/lib/format'
+import { fuzzySearchLandmarks } from '@/lib/fuzzySearch'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy'
 
@@ -40,8 +41,12 @@ export default function ExplorePage() {
   const coords = geo.coords ? { lat: geo.coords.lat, lng: geo.coords.lng } : {}
   // Waits for coordinates: without them the radius means nothing and the request is wasted data.
   const nearby = useLandmarks({ ...coords, radiusKm: 5, limit: 10 }, { enabled: geo.status === 'ready' })
-  const results = useLandmarks({ q: q || undefined, category, free: freeOnly || undefined, ...coords })
+  const results = useLandmarks({ category, free: freeOnly || undefined, limit: 100, ...coords })
   const filtering = Boolean(q.trim() || category || freeOnly)
+  const filteredResults = useMemo(
+    () => (results.data ? (q.trim() ? fuzzySearchLandmarks(results.data, q, t.common.categories) : results.data) : []),
+    [results.data, q, t.common.categories],
+  )
 
   const sortedPopular = useMemo(
     () => (results.data ? [...results.data].sort((a, b) => b.rating - a.rating) : []),
@@ -155,7 +160,7 @@ export default function ExplorePage() {
             <RowSkeletons label={e.searching} />
           ) : results.isError ? (
             <ErrorNotice onRetry={() => results.refetch()} />
-          ) : results.data.length === 0 ? (
+          ) : filteredResults.length === 0 ? (
             <Notice
               title={e.noMatches}
               action={
@@ -171,7 +176,7 @@ export default function ExplorePage() {
               {e.noMatchesBody}
             </Notice>
           ) : (
-            results.data.map((l) => <LandmarkRow key={l.id} landmark={l} />)
+            filteredResults.map((l) => <LandmarkRow key={l.id} landmark={l} />)
           )}
         </section>
       ) : (
