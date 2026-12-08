@@ -352,8 +352,8 @@ Flow and transition timing:
 | Slide n | Next, swipe left (> 50 px), or tap dot | Slide n + 1 / dot's slide | 300 ms fade + 8 px rise, `ease-out` |
 | Slide n | swipe right (> 50 px) | Slide n − 1 | 300 ms fade + 8 px rise, `ease-out` |
 | Any slide | Page dot | — | dot width 8 → 28 px, 150 ms (Tailwind `transition-all`) |
-| Slide 3 | Start exploring | Permissions, then Sign up (`/register`) | instant (route replace) |
-| Any slide | Skip | Login | instant (route replace) |
+| Slide 3 | Start exploring | Permissions, then Sign up (`/register`, or Explore `/` if already signed in) | instant (route replace) |
+| Any slide | Skip | Login (or Explore `/` if already signed in) | instant (route replace) |
 
 - Both exits replace the history entry, so back on Permissions or Login never returns to the slides.
 - Either exit sets `onboarded: true`, so onboarding shows once.
@@ -404,6 +404,11 @@ Login photos, so the separate register images were deleted.
   - Underage days are disabled, faded **and** struck through.
 - **Actions.** A lagoon `Create account` button, an "OR" divider and an outlined `Continue with
   Google` (Google's own multicolour "G"), then "Already have an account? Sign in".
+- **Email confirmation (`Check your email`).** Shown after sign-up when Supabase awaits confirmation:
+  `sage-soft` status card, lagoon `I've confirmed my email — Continue` primary CTA, outlined
+  `Resend confirmation email` secondary button (60 s cooldown), and `Use a different email`.
+  Automatically advances to `/onboarding` (or `/` if already onboarded) when confirmation arrives in
+  another tab (`SIGNED_IN`) or when returning to the tab after confirming in an email client.
 - **Removed tokens.** The leftover `design-surface`, `design-line`, `navy-deep`, `error` and
   `success` tokens are gone from `index.css`.
 

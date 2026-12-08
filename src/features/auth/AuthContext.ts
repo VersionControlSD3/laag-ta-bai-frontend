@@ -18,7 +18,11 @@ export type AuthState = {
   /** Bearer token for the API. */
   token: string | null
   isPasswordRecovery?: boolean
+  /** True while a pending sign-up profile (nationality, bio, Terms) is syncing to PATCH /v1/me. */
+  isSyncingProfile?: boolean
   signIn(email: string, password: string): Promise<void>
+  /** Re-reads the stored Supabase session (e.g. when returning to a tab after confirming email). */
+  refreshSession?(): Promise<boolean>
   /**
    * `date_of_birth` is intentionally absent: it is used only for the 18+ age
    * check at sign-up and is not stored or sent to the API (DPA proportionality).

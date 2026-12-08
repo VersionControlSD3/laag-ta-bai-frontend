@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useAuth } from '@/features/auth/AuthContext'
 import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { ArrowForwardIcon } from '@/components/icons/ionicons'
 import { useT } from '@/i18n'
@@ -13,6 +14,7 @@ const focusRingOnPhoto = 'focus-visible:outline-2 focus-visible:outline-offset-2
 
 /** First-run onboarding: three slides, then Permissions then Sign up (Start exploring), or Login (Skip). */
 export default function OnboardingPage() {
+  const auth = useAuth()
   const prefs = usePreferences()
   const t = useT().onboarding
   const navigate = useNavigate()
@@ -25,6 +27,12 @@ export default function OnboardingPage() {
   // replace: back from Permissions or Login must not return to the slides.
   const finish = (completed: boolean) => {
     prefs.update({ onboarded: true })
+    if (auth.status === 'signed-in') {
+      // Signed-in users (e.g. redirected from "Check your email" after confirming) go straight to Explore.
+      if (completed) navigate('/permissions', { replace: true, state: { next: '/' } })
+      else navigate('/', { replace: true })
+      return
+    }
     // First-run users have no account yet, so the full path ends on Sign up.
     if (completed) navigate('/permissions', { replace: true, state: { next: '/register' } })
     else navigate('/login', { replace: true })
