@@ -604,3 +604,19 @@ export const HandLeftOutlineIcon = icon(
     />
   </>,
 )
+
+export const QrCodeOutlineIcon = icon(
+  <>
+    <rect {...stroke} x="64" y="64" width="144" height="144" rx="20" ry="20" />
+    <rect fill="currentColor" x="112" y="112" width="48" height="48" rx="8" />
+    <rect {...stroke} x="304" y="64" width="144" height="144" rx="20" ry="20" />
+    <rect fill="currentColor" x="352" y="112" width="48" height="48" rx="8" />
+    <rect {...stroke} x="64" y="304" width="144" height="144" rx="20" ry="20" />
+    <rect fill="currentColor" x="112" y="352" width="48" height="48" rx="8" />
+    <rect fill="currentColor" x="304" y="304" width="48" height="48" rx="8" />
+    <rect fill="currentColor" x="400" y="304" width="48" height="48" rx="8" />
+    <rect fill="currentColor" x="352" y="352" width="48" height="48" rx="8" />
+    <rect fill="currentColor" x="304" y="400" width="48" height="48" rx="8" />
+    <rect fill="currentColor" x="400" y="400" width="48" height="48" rx="8" />
+  </>,
+)

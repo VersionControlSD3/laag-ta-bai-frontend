@@ -13,8 +13,8 @@ src/
     progress/         XP toast and level-up / badge dialog
   hooks/              useGeolocation (rationale-first), useSpeech (Web Speech TTS)
   components/         BottomNav, LandmarkCard, TopNavbar, XpBar, icons/ (Ionicons), ...
-  pages/              one file per screen
-  lib/                env, supabase client, storage, image validation, formatting
+  pages/              one file per screen (pushed routes include /commute, /mastery/redeem, /partner/:qrToken)
+  lib/                env, supabase client, storage, image validation, partnerQr, formatting
   styles/index.css    Tailwind + theme tokens (Figma Ivory + Sage, plus the scaffold palette)
 ```
 
@@ -29,7 +29,12 @@ src/
 - **App data** always goes through the API, never straight to Supabase tables. That keeps
   XP and progress rules on the server and the Gemini key out of the browser.
 - **Server state** lives in TanStack Query. Mutations that award XP (scan, chat, check-in)
-  invalidate `me` and `quests` and trigger the celebration UI.
+  invalidate `me` and `quests` and trigger the celebration UI. Partner reward redemptions
+  (`POST /v1/redemptions` on `/partner/:qrToken`) send a per-tap `idempotencyKey` and optional
+  coordinates for store proximity checks, then invalidate `me`, `partnerByQr`, and `redemptions`.
+- **QR scanning** on `/mastery/redeem` (`PartnerQrScanPage`) uses the browser's native
+  `BarcodeDetector` when available and lazy-loads `jsqr` on a `<canvas>` fallback when it is not,
+  with a manual code/URL entry fallback (`lib/partnerQr.ts`).
 - **Local state** (bookmarks, cached chats, preferences) uses `localStorage` through
   `lib/storage.ts`, which never throws.
 

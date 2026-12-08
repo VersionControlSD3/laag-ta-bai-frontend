@@ -9,10 +9,15 @@ import type {
   LandmarkQuery,
   LandmarkSummary,
   Me,
+  PartnerByQr,
+  PartnerWithOffers,
   Profile,
   ProfileUpdate,
   ProgressUpdate,
   QuestProgress,
+  Redemption,
+  RedemptionRequest,
+  RedemptionResult,
   ScanResult,
   Visit,
 } from './types'
@@ -26,6 +31,7 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -77,7 +83,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}, 
     const body = await response.json().catch(() => null)
     if (!response.ok) {
       const error = body?.error ?? {}
-      throw new ApiError(response.status, error.code ?? 'error', error.message ?? CLIENT_ERRORS.generic)
+      throw new ApiError(response.status, error.code ?? 'error', error.message ?? CLIENT_ERRORS.generic, error.details)
     }
     return (body as { data: T }).data
   }
@@ -127,4 +133,12 @@ export const api = {
     apiRequest<Profile>('/v1/me', { method: 'PATCH', json: update, token }),
   checkIn: (landmarkId: string, token: string) =>
     apiRequest<ProgressUpdate & { visit: Visit }>('/v1/me/visits', { method: 'POST', json: { landmarkId }, token }),
+  listPartners: (coords?: { lat: number; lng: number }, signal?: AbortSignal) =>
+    apiRequest<PartnerWithOffers[]>(`/v1/partners${toQuery(coords ?? {})}`, { signal }),
+  getPartnerByQr: (qrToken: string, token: string | null, signal?: AbortSignal) =>
+    apiRequest<PartnerByQr>(`/v1/partners/by-qr/${encodeURIComponent(qrToken)}`, { token, signal }),
+  redeemOffer: (input: RedemptionRequest, token: string) =>
+    apiRequest<RedemptionResult>('/v1/redemptions', { method: 'POST', json: input, token }),
+  listMyRedemptions: (token: string, signal?: AbortSignal) =>
+    apiRequest<Redemption[]>('/v1/me/redemptions', { token, signal }),
 }

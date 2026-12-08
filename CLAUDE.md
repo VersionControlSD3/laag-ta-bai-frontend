@@ -81,8 +81,9 @@ Never write to the Figma file from a script.
 - WCAG AA contrast in light and dark. State is never shown by colour alone.
 - Every icon-only control has an accessible name; decorative icons get `aria-hidden`.
 - Location is requested only after the in-app rationale, and coordinates are sent to the API for
-  distance sorting, scan verification and commute routing (the API forwards them to Google
-  Routes; they are not stored). Privacy copy must say exactly that.
+  distance sorting, scan verification, commute routing (the API forwards them to Google Routes;
+  they are not stored), and partner store proximity checks on reward redemption. Privacy copy must
+  say exactly that.
 - Keep the PWA precache small: compress images (WebP, under 250 KB) and exclude large decorative
   images in `vite.config.ts`.
 - `localStorage` goes through `src/lib/storage.ts` (`laagtabai:` prefix, never throws).

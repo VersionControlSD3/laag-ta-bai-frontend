@@ -13,7 +13,8 @@ export const GRANTED_KEY = 'location-rationale-accepted'
 /**
  * Location is requested only after the traveler accepts an in-app rationale
  * (SRS 3.5.3.1). Coordinates stay in the browser and are sent to the API only
- * for distance sorting, scan verification and commute routing (SRS 3.5.3.2).
+ * for distance sorting, scan verification, commute routing, and partner store
+ * redemption proximity checks (SRS 3.5.3.2).
  */
 export function useGeolocation({ maximumAge = 60_000 } = {}) {
   const [state, setState] = useState<GeoState>({ status: 'idle', coords: null, error: null })

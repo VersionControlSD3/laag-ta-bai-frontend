@@ -15,10 +15,12 @@ const sampleMe = (overrides: Partial<Me> = {}): Me => ({
     bio: 'Exploring heritage churches across Cebu.',
     language: 'en',
     xp: 340,
+    xpSpent: 0,
     streakCount: 5,
     lastActiveDate: '2026-11-10',
     termsAcceptedAt: '2026-11-01T00:00:00.000Z',
   },
+  xpBalance: 340,
   email: 'carlos@cebu.ph',
   rank: {
     level: 3,

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMe, useQuests } from '@/api/hooks'
 import type { Me } from '@/api/types'
-import { FlameIcon, LocationIcon, TrophyIcon } from '@/components/icons/ionicons'
+import { ArrowForwardIcon, FlameIcon, LocationIcon, QrCodeOutlineIcon, TrophyIcon } from '@/components/icons/ionicons'
 import {
   BadgeTile,
   buttonClass,
@@ -95,7 +95,10 @@ function RankSummary({ me }: { me: Me }) {
   const { rank, stats, badges } = me
   const level = levelProgress(rank)
   const newTraveller = rank.xp === 0
-  const m = useT().mastery
+  const t = useT()
+  const m = t.mastery
+  const r = t.rewards
+  const spendableXp = me.xpBalance ?? me.profile.xp
   return (
     <>
       <header className="flex flex-col items-center gap-1.5 text-center">
@@ -140,6 +143,29 @@ function RankSummary({ me }: { me: Me }) {
         <StatTile Icon={FlameIcon} value={String(stats.streakCount)} label={m.streak} tone="terracotta" />
         <StatTile Icon={LocationIcon} value={String(stats.visitedCount)} label={m.visited} tone="sage" />
       </dl>
+
+      <Link
+        to="/mastery/redeem"
+        className="flex items-center gap-3.5 rounded-3xl bg-navy px-4 py-3.5 text-on-navy shadow-navy transition-colors hover:bg-navy-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+      >
+        <span
+          aria-hidden
+          className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-terracotta text-on-navy"
+        >
+          <QrCodeOutlineIcon size={24} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-[0.6875rem] leading-4 font-bold tracking-[0.08em] text-on-navy/85 uppercase">
+            {r.eyebrow(formatNumber(spendableXp))}
+          </span>
+          <span className="truncate text-base leading-5 font-extrabold text-on-navy">{r.ctaTitle}</span>
+          <span className="truncate text-xs leading-4 text-on-navy/80">{r.ctaSubtitle}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-on-navy px-3 py-1.5 text-xs font-bold text-navy">
+          {r.ctaAction}
+          <ArrowForwardIcon size={12} aria-hidden />
+        </span>
+      </Link>
     </>
   )
 }
