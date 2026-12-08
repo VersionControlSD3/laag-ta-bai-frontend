@@ -114,7 +114,7 @@ describe('ScanPage', () => {
     expect(clickSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('falls back to native camera input when live video resolution is below 1280x720 (e.g. 640x480)', async () => {
+  it('falls back to native camera input when live video resolution is below 480px (e.g. 320x240)', async () => {
     writeJson(CAMERA_RATIONALE_KEY, true)
     const stream = createMockStream()
     const getUserMedia = vi.fn().mockResolvedValue(stream.stream)
@@ -125,8 +125,8 @@ describe('ScanPage', () => {
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
 
     const video = screen.getByLabelText('Live camera viewfinder')
-    Object.defineProperty(video, 'videoWidth', { value: 640, configurable: true })
-    Object.defineProperty(video, 'videoHeight', { value: 480, configurable: true })
+    Object.defineProperty(video, 'videoWidth', { value: 320, configurable: true })
+    Object.defineProperty(video, 'videoHeight', { value: 240, configurable: true })
 
     const cameraInput = screen.getByTestId('camera-input') as HTMLInputElement
     const clickSpy = vi.spyOn(cameraInput, 'click')
@@ -136,7 +136,28 @@ describe('ScanPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('captures a 1280x720+ live video frame on Take photo and returns to Live camera in one tap', async () => {
+  it('accepts a 1024x509 gallery upload and rejects a small 256x256 photo below 480px', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-upload')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const scans = mockScanApi([
+      { ...base, status: 'unrecognized', candidateSource: 'popular', inCebu: true, candidates: [temple] },
+    ])
+
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 509, close: vi.fn() }))
+    renderPage(<ScanPage />, '/scan')
+
+    await upload()
+    expect(await screen.findByAltText('Your photo')).toBeInTheDocument()
+    expect(scans).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 256, height: 256, close: vi.fn() }))
+    await upload()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The photo is too small (minimum 480×480).')
+    expect(scans).toHaveLength(1)
+  })
+
+  it('captures a live video frame at or above the minimum size on Take photo and returns to Live camera in one tap', async () => {
     writeJson(CAMERA_RATIONALE_KEY, true)
     const first = createMockStream()
     const second = createMockStream()
@@ -187,6 +208,44 @@ describe('ScanPage', () => {
     expect(await screen.findByText('Live Camera')).toBeInTheDocument()
     expect(screen.queryByText(/couldn't recognize this landmark/i)).not.toBeInTheDocument()
     expect(getUserMedia).toHaveBeenCalledTimes(2)
+  })
+
+  it('captures a 640x480 live video frame in-app without falling back to the native camera picker', async () => {
+    writeJson(CAMERA_RATIONALE_KEY, true)
+    const stream = createMockStream()
+    const getUserMedia = vi.fn().mockResolvedValue(stream.stream)
+    stubMediaDevices(getUserMedia)
+    const scans = mockScanApi([
+      { ...base, status: 'unrecognized', candidateSource: 'popular', inCebu: true, candidates: [temple] },
+    ])
+
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 640, height: 480, close: vi.fn() }))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-vga-capture')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => {
+      cb(new Blob(['jpeg-bytes'], { type: 'image/jpeg' }))
+    })
+
+    renderPage(<ScanPage />, '/scan')
+    expect(await screen.findByText('Live Camera')).toBeInTheDocument()
+
+    const video = screen.getByLabelText('Live camera viewfinder')
+    Object.defineProperty(video, 'videoWidth', { value: 640, configurable: true })
+    Object.defineProperty(video, 'videoHeight', { value: 480, configurable: true })
+
+    const cameraInput = screen.getByTestId('camera-input') as HTMLInputElement
+    const nativeCameraSpy = vi.spyOn(cameraInput, 'click')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take photo' }))
+
+    expect(await screen.findByAltText('Your photo')).toBeInTheDocument()
+    expect(drawImage).toHaveBeenCalledTimes(1)
+    expect(nativeCameraSpy).not.toHaveBeenCalled()
+    expect(scans).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 
