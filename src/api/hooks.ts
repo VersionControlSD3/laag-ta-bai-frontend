@@ -2,19 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useCelebrate } from '@/features/progress/CelebrationContext'
 import { api } from './client'
-import type { ChatMessage, LandmarkQuery, ProfileUpdate, ProgressUpdate } from './types'
+import type { ChatRequest, CommuteInput, LandmarkQuery, ProfileUpdate, ProgressUpdate, RedemptionRequest } from './types'
 
 export const queryKeys = {
   landmarks: (query: LandmarkQuery) => ['landmarks', query] as const,
   landmark: (id: string) => ['landmark', id] as const,
   quests: (userId: string | null) => ['quests', userId] as const,
   me: (userId: string | null) => ['me', userId] as const,
+  partnerByQr: (qrToken: string, userId: string | null) => ['partnerByQr', qrToken, userId] as const,
+  redemptions: (userId: string | null) => ['redemptions', userId] as const,
 }
 
-export function useLandmarks(query: LandmarkQuery = {}) {
+export function useLandmarks(query: LandmarkQuery = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.landmarks(query),
     queryFn: ({ signal }) => api.listLandmarks(query, signal),
+    enabled: options.enabled,
   })
 }
 
@@ -74,7 +77,7 @@ export function useChat() {
   const { token } = useAuth()
   const onProgress = useProgressHandler()
   return useMutation({
-    mutationFn: (input: { landmarkId: string; messages: ChatMessage[] }) => api.chat(input, token),
+    mutationFn: (input: ChatRequest) => api.chat(input, token),
     onSuccess: (result) => onProgress(result.progress),
   })
 }
@@ -85,5 +88,41 @@ export function useCheckIn() {
   return useMutation({
     mutationFn: (landmarkId: string) => api.checkIn(landmarkId, token!),
     onSuccess: (result) => onProgress(result),
+  })
+}
+
+/** Transit directions to a landmark (Google Routes via the API). No auth needed. */
+export function useCommute() {
+  return useMutation({ mutationFn: (input: CommuteInput) => api.commute(input) })
+}
+
+export function usePartnerByQr(qrToken: string | undefined) {
+  const { token, user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.partnerByQr(qrToken ?? '', user?.id ?? null),
+    queryFn: ({ signal }) => api.getPartnerByQr(qrToken!, token, signal),
+    enabled: Boolean(qrToken),
+  })
+}
+
+export function useMyRedemptions() {
+  const { token, user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.redemptions(user?.id ?? null),
+    queryFn: ({ signal }) => api.listMyRedemptions(token!, signal),
+    enabled: Boolean(token),
+  })
+}
+
+export function useRedeemOffer() {
+  const { token } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RedemptionRequest) => api.redeemOffer(input, token!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      queryClient.invalidateQueries({ queryKey: ['partnerByQr'] })
+      queryClient.invalidateQueries({ queryKey: ['redemptions'] })
+    },
   })
 }

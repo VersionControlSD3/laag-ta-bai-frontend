@@ -1,0 +1,327 @@
+/*
+ * Sign-up (UI Redesign #4). Layout and colours come from Tailwind utilities on design tokens; this
+ * file only styles what utilities can't reach cleanly: the custom date picker, the checkbox border
+ * and browser autofill. Use var(--ds-*) here (not var(--color-*)) so values follow the theme.
+ */
+
+.auth-label {
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-password-status,
+.auth-field-error {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-field-error {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--ds-danger);
+  line-height: 1.35;
+}
+
+.auth-terms-checkbox {
+  border: 1px solid var(--ds-line-strong);
+}
+
+.auth-terms-checkbox-invalid {
+  outline: 2px solid var(--ds-danger);
+  outline-offset: 2px;
+}
+
+/*
+ * Date of birth field: same 56px sand well as the text fields. A typeable mm/dd/yyyy input on the
+ * left, a 48px coral calendar button on the right (ClickUp bug #9).
+ */
+.auth-date-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.75rem;
+  background: var(--ds-ivory-deep);
+  padding: 0 0.25rem 0 1rem;
+}
+
+.auth-date-field:has(.auth-date-input:focus-visible) {
+  outline: 2px solid var(--ds-navy);
+  outline-offset: 2px;
+}
+
+.auth-date-input {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  background: transparent;
+  color: var(--ds-ink);
+  font-size: 1rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.auth-date-input::placeholder {
+  color: var(--ds-ink-muted);
+}
+
+.auth-date-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  color: var(--ds-terracotta);
+}
+
+.auth-date-toggle:hover {
+  background: var(--ds-navy-soft);
+}
+
+.auth-date-toggle:focus-visible {
+  outline: 2px solid var(--ds-navy);
+  outline-offset: 2px;
+}
+
+.auth-date-field-invalid {
+  border-color: var(--ds-danger);
+}
+
+/*
+ * Calendar popover: an opaque surface card (never transparent, so the fields behind it can't show
+ * through; ClickUp bug #9) with lagoon selection. Capped to the viewport height so Clear stays
+ * reachable on short screens.
+ */
+.auth-calendar {
+  position: absolute;
+  z-index: 20;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: min(360px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: var(--ds-surface);
+  padding: 0.75rem;
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-navy);
+}
+
+.auth-calendar-above {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+}
+
+.auth-calendar-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) 48px 48px;
+  align-items: center;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--ds-line);
+  padding-bottom: 0.65rem;
+}
+
+.auth-calendar-toolbar button,
+.auth-calendar-actions button {
+  min-height: 48px;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ds-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.auth-calendar-toolbar > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.auth-calendar-toolbar button:disabled {
+  color: var(--ds-ink-faint);
+}
+
+.auth-calendar-toolbar button:focus-visible,
+.auth-calendar-actions button:focus-visible,
+.auth-calendar-day:focus-visible,
+.auth-calendar-select-option:focus-visible {
+  outline: 2px solid var(--ds-navy);
+  outline-offset: 2px;
+}
+
+.auth-calendar-toolbar button:hover:not(:disabled),
+.auth-calendar-actions button:hover {
+  background: var(--ds-navy-soft);
+}
+
+.auth-calendar-select {
+  position: relative;
+  min-width: 0;
+}
+
+.auth-calendar-select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.2rem;
+  overflow: hidden;
+  padding-inline: 0.35rem;
+  text-align: left;
+}
+
+.auth-calendar-select-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-calendar-select-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.6rem;
+  background: var(--ds-surface);
+  padding: 0.25rem;
+  box-shadow: var(--ds-shadow-navy);
+}
+
+.auth-calendar-select-menu-month {
+  width: 150px;
+}
+
+.auth-calendar-select-menu-year {
+  width: 88px;
+}
+
+.auth-calendar-select-scroll {
+  max-height: 180px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--ds-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.auth-calendar-select-option {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  color: var(--ds-ink);
+  font-size: 0.8125rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.auth-calendar-select-option:hover {
+  background: var(--ds-navy-soft);
+}
+
+.auth-calendar-select-option:disabled {
+  color: var(--ds-ink-faint);
+}
+
+.auth-calendar-select-option-selected {
+  background: var(--ds-navy);
+  color: var(--ds-on-navy);
+  font-weight: 700;
+}
+
+.auth-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.1rem;
+  margin-top: 0.65rem;
+  text-align: center;
+}
+
+.auth-calendar-weekday {
+  color: var(--ds-terracotta-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.auth-calendar-day {
+  min-height: 48px;
+  min-width: 0;
+  border-radius: 0.45rem;
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+}
+
+/* Underage days: struck through as well as faded, so the state isn't colour alone. */
+.auth-calendar-day:disabled {
+  cursor: not-allowed;
+  color: var(--ds-ink-faint);
+  text-decoration: line-through;
+}
+
+.auth-calendar-day:hover:not(:disabled) {
+  background: var(--ds-navy-soft);
+}
+
+.auth-calendar-day-selected {
+  background: var(--ds-navy);
+  color: var(--ds-on-navy);
+  font-weight: 700;
+}
+
+.auth-calendar-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--ds-line);
+  padding-top: 0.5rem;
+}
+
+.auth-calendar-actions button {
+  padding-inline: 0.65rem;
+  color: var(--ds-terracotta-ink);
+}
+
+@media (max-width: 360px) {
+  .auth-calendar {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .auth-calendar-toolbar {
+    gap: 0.15rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr) 48px 48px;
+  }
+
+  .auth-calendar-grid {
+    gap: 0.05rem;
+  }
+}
+
+/* Hide the browser's own reveal buttons; the page has its own show/hide toggles. */
+.auth-signup input[type='password']::-ms-reveal,
+.auth-signup input[type='password']::-ms-clear,
+.auth-signup input[type='text']::-ms-reveal,
+.auth-signup input[type='text']::-ms-clear {
+  display: none;
+}
+
+/* Keep autofilled fields on the sand well instead of the browser's yellow. */
+.auth-signup input:-webkit-autofill,
+.auth-signup input:-webkit-autofill:hover,
+.auth-signup input:-webkit-autofill:focus,
+.auth-signup input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--ds-ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--ds-ivory-deep) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}

@@ -1,84 +1,421 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BookOpen, History } from 'lucide-react'
+import type { LandmarkSummary, Visit } from '@/api/types'
 import { useLandmarks, useMe } from '@/api/hooks'
-import { LandmarkRow } from '@/components/LandmarkCard'
-import { PageHeader } from '@/components/PageHeader'
+import { LandmarkImage } from '@/components/LandmarkCard'
 import { SignInPrompt } from '@/components/SignInPrompt'
-import { EmptyState, ErrorMessage, Loading } from '@/components/StateMessage'
+import { ErrorMessage, Loading } from '@/components/StateMessage'
+import {
+  ArrowUndoOutlineIcon,
+  BookOutlineIcon,
+  BookmarkIcon,
+  BookmarkOutlineIcon,
+  CameraOutlineIcon,
+  CheckmarkCircleOutlineIcon,
+  CloseOutlineIcon,
+  CloudOfflineOutlineIcon,
+  CompassOutlineIcon,
+  EyeOutlineIcon,
+  LocationIcon,
+  StarIcon,
+  TimeOutlineIcon,
+} from '@/components/icons/ionicons'
 import { useAuth } from '@/features/auth/AuthContext'
-import { useBookmarks } from '@/features/bookmarks/useBookmarks'
-import { formatTime } from '@/lib/format'
+import { useBookmarks, type Bookmark } from '@/features/bookmarks/useBookmarks'
+import { LOCALES, useLanguage, useT, type Messages } from '@/i18n'
+import { formatDistance } from '@/lib/format'
 
-/** Saved stories (available offline) and visit history. */
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy'
+const eyebrow = 'text-xs font-bold tracking-[0.1em] text-terracotta-ink uppercase'
+const countPill = 'shrink-0 rounded-full border border-ivory-line bg-navy-soft px-2.5 py-1 text-xs font-bold text-ink-muted'
+// whitespace-nowrap keeps each CTA label on one line; the buttons stack on narrow screens instead.
+const primaryCta = `flex min-h-12 items-center justify-center gap-2 rounded-full bg-navy px-5 text-sm font-bold whitespace-nowrap text-on-navy transition-colors hover:bg-navy-pressed ${focusRing}`
+const secondaryCta = `flex min-h-12 items-center justify-center gap-2 rounded-full border border-ivory-line bg-ivory-surface px-5 text-sm font-bold whitespace-nowrap text-ink transition-colors hover:bg-navy-soft ${focusRing}`
+
+/**
+ * Archives (UI Redesign #6, Figma 558:3513 / 558:3553): bookmarks saved on landmark pages
+ * (`useBookmarks`) and the visit history from the API (`useMe().recentVisits`). Nothing here is
+ * sample data; see PR #21 review.
+ */
 export default function ArchivesPage() {
-  const [tab, setTab] = useState<'saved' | 'history'>('saved')
-  return (
-    <div>
-      <PageHeader title="Archives" subtitle="Your saved stories and journeys" />
-      <div className="mx-5 mb-5 grid grid-cols-2 rounded-2xl bg-surface p-1" role="tablist">
-        {(['saved', 'history'] as const).map((t) => (
-          <button
-            key={t}
-            role="tab"
-            type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`touch-target rounded-xl font-bold ${tab === t ? 'bg-primary text-on-primary' : ''}`}
-          >
-            {t === 'saved' ? 'Saved' : 'History'}
-          </button>
-        ))}
-      </div>
-      {tab === 'saved' ? <Saved /> : <VisitHistory />}
-    </div>
-  )
-}
-
-function Saved() {
-  const { bookmarks } = useBookmarks()
-  if (bookmarks.length === 0)
-    return (
-      <EmptyState icon={<BookOpen size={32} />} title="No saved stories yet">
-        Tap the bookmark on any landmark to read it offline.
-      </EmptyState>
-    )
-  return (
-    <div className="space-y-3 px-5">
-      {bookmarks.map((b) => <LandmarkRow key={b.id} landmark={b} />)}
-    </div>
-  )
-}
-
-function VisitHistory() {
   const auth = useAuth()
+  const a = useT().archives
+  const { bookmarks, toggle } = useBookmarks()
   const me = useMe()
   const landmarks = useLandmarks()
-  if (auth.status !== 'signed-in') return <SignInPrompt message="Sign in to keep a history of the places you visit." />
-  if (me.isPending) return <Loading />
-  if (me.isError) return <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
-  if (me.data.recentVisits.length === 0)
-    return (
-      <EmptyState icon={<History size={32} />} title="No visits yet">
-        Scan a landmark or chat with bAI to start your journey.
-      </EmptyState>
-    )
-  const names = new Map(landmarks.data?.map((l) => [l.id, l.name]))
-  return (
-    <ol className="space-y-2 px-5">
-      {me.data.recentVisits.map((v) => (
-        <li key={v.id}>
-          <Link to={`/landmarks/${v.landmarkId}`} className="flex items-center justify-between rounded-2xl border border-line bg-surface p-4">
-            <div>
-              <p className="font-bold">{names.get(v.landmarkId) ?? v.landmarkId}</p>
-              <p className="text-xs text-muted">
-                {formatTime(v.createdAt)} • {v.source}
-              </p>
-            </div>
-            {v.xpAwarded > 0 && <span className="text-sm font-bold text-primary">+{v.xpAwarded} XP</span>}
-          </Link>
-        </li>
-      ))}
-    </ol>
+
+  const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
+  const [removed, setRemoved] = useState<Bookmark | null>(null)
+  const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false)
+    const handleOffline = () => setIsOffline(true)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
+  useEffect(() => () => {
+    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current)
+  }, [])
+
+  const removeBookmark = (bookmark: Bookmark) => {
+    toggle(bookmark)
+    setRemoved(bookmark)
+    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current)
+    undoTimeoutRef.current = setTimeout(() => setRemoved(null), 6000)
+  }
+
+  const undoRemove = () => {
+    if (removed) toggle(removed)
+    setRemoved(null)
+  }
+
+  const landmarkById = useMemo(
+    () => new Map<string, LandmarkSummary>((landmarks.data ?? []).map((landmark) => [landmark.id, landmark])),
+    [landmarks.data],
   )
+
+  const visits = me.data?.recentVisits ?? []
+  const bothEmpty = auth.status === 'signed-in' && me.isSuccess && bookmarks.length === 0 && visits.length === 0
+
+  let history: ReactNode
+  if (auth.status === 'loading') history = <Loading label={a.checkingAccount} />
+  else if (auth.status !== 'signed-in')
+    history = <SignInPrompt message={a.signInPrompt} />
+  else if (me.isPending) history = <Loading label={a.loadingHistory} />
+  else if (me.isError) history = <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
+  else if (visits.length === 0) history = <EmptyHistoryView />
+  else history = <HistoryList visits={visits} landmarkById={landmarkById} />
+
+  return (
+    <div className="bleed-under-nav flex min-h-dvh flex-col gap-6 bg-ivory px-6 pt-[max(3rem,env(safe-area-inset-top))] text-ink">
+      {isOffline && <OfflineBanner />}
+
+      <header className="flex flex-col gap-1">
+        <p className={eyebrow}>{a.eyebrow}</p>
+        <h1 className="text-3xl font-extrabold tracking-[-0.02em]">{a.title}</h1>
+        <p className="text-sm text-ink-body">{a.subtitle}</p>
+      </header>
+
+      {bothEmpty ? (
+        <EmptyBothView />
+      ) : (
+        <>
+          <BookmarksSection bookmarks={bookmarks} onRemove={removeBookmark} />
+          <hr className="border-t-2 border-ivory-line" />
+          <section aria-labelledby="history-heading" className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <SectionHeading id="history-heading" icon={<TimeOutlineIcon size={20} />} title={a.history}>
+                {auth.status === 'signed-in' && visits.length > 0 && (
+                  <span className={countPill}>{a.activities(visits.length)}</span>
+                )}
+              </SectionHeading>
+              <p className="text-xs text-ink-muted">{a.historyHint}</p>
+            </div>
+            {history}
+          </section>
+        </>
+      )}
+
+      {/* Mounted up front so screen readers announce the toast when it appears. bottom-24 per ticket 06, plus the safe area. */}
+      <div
+        role="status"
+        className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[calc(28rem-2rem)]"
+      >
+        {removed && (
+          <div className="flex items-center gap-2 rounded-2xl border border-on-navy/15 bg-navy py-1 pr-1 pl-4 text-on-navy shadow-navy">
+            <p className="min-w-0 flex-1 truncate text-xs font-semibold">{a.removed(removed.name)}</p>
+            <button
+              type="button"
+              onClick={undoRemove}
+              className={`flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-terracotta-soft px-3 text-xs font-bold text-terracotta-ink ${focusRing} focus-visible:outline-on-navy`}
+            >
+              <ArrowUndoOutlineIcon size={16} />
+              {a.undo}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRemoved(null)}
+              aria-label={a.dismiss}
+              className={`flex size-12 shrink-0 items-center justify-center rounded-xl text-on-navy ${focusRing} focus-visible:outline-on-navy`}
+            >
+              <CloseOutlineIcon size={20} />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function OfflineBanner() {
+  const a = useT().archives
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-2xl border border-terracotta/30 bg-terracotta-soft p-3.5 text-terracotta-ink"
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ivory-surface">
+        <CloudOfflineOutlineIcon size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold">{a.offline}</p>
+        <p className="text-xs text-ink-body">{a.offlineBody}</p>
+      </div>
+      <span className="shrink-0 rounded-full border border-terracotta/30 bg-ivory-surface px-2.5 py-1 text-xs font-bold tracking-wider uppercase">
+        {a.cached}
+      </span>
+    </div>
+  )
+}
+
+function SectionHeading({ id, icon, title, children }: { id: string; icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 id={id} className="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <span className="shrink-0 text-terracotta">{icon}</span>
+        {title}
+      </h2>
+      {children}
+    </div>
+  )
+}
+
+function BookmarksSection({ bookmarks, onRemove }: { bookmarks: Bookmark[]; onRemove: (bookmark: Bookmark) => void }) {
+  const a = useT().archives
+  return (
+    <section aria-labelledby="bookmarks-heading" className="flex flex-col gap-4">
+      <SectionHeading id="bookmarks-heading" icon={<BookmarkOutlineIcon size={20} />} title={a.bookmarks}>
+        <span className={countPill}>{a.places(bookmarks.length)}</span>
+      </SectionHeading>
+      {bookmarks.length === 0 ? (
+        <EmptyCard
+          icon={<BookmarkOutlineIcon size={28} />}
+          iconTone="bg-terracotta-soft text-terracotta-ink"
+          title={a.noSaved}
+          to="/"
+          cta={a.exploreLandmarks}
+        >
+          {a.noSavedBody}
+        </EmptyCard>
+      ) : (
+        bookmarks.map((bookmark) => (
+          <PlaceCard key={bookmark.id} bookmark={bookmark} onRemove={() => onRemove(bookmark)} />
+        ))
+      )}
+    </section>
+  )
+}
+
+function PlaceCard({ bookmark, onRemove }: { bookmark: Bookmark; onRemove: () => void }) {
+  const t = useT()
+  const distance = formatDistance(bookmark.distanceMeters)
+  return (
+    <article className="relative overflow-hidden rounded-3xl border border-ivory-line bg-ivory-surface">
+      <div className="relative h-44 bg-sage-soft">
+        <LandmarkImage src={bookmark.imageUrl} alt="" className="size-full" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-navy/60 to-transparent" />
+        <span className="absolute top-3 left-3 flex h-7 items-center rounded-full bg-terracotta-soft px-3 text-xs font-bold tracking-wide text-terracotta-ink">
+          {t.common.categories[bookmark.category] ?? bookmark.category}
+        </span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={t.archives.remove(bookmark.name)}
+          aria-pressed="true"
+          className={`absolute top-2 right-2 z-10 flex min-h-12 min-w-12 items-center justify-center rounded-full border border-on-navy/30 bg-navy/85 text-on-navy shadow-navy backdrop-blur-md transition-colors hover:bg-navy ${focusRing}`}
+        >
+          <BookmarkIcon size={20} />
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 p-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          {/* The ::after box makes the whole card open the landmark; the remove button sits above it. */}
+          <Link
+            to={`/landmarks/${bookmark.id}`}
+            className={`line-clamp-2 rounded-md text-lg leading-6 font-bold after:absolute after:inset-0 ${focusRing}`}
+          >
+            {bookmark.name}
+          </Link>
+          <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+            <LocationIcon size={14} className="shrink-0 text-terracotta-ink" />
+            <span className="truncate">
+              {bookmark.district}
+              {distance && ` · ${distance}`}
+            </span>
+          </p>
+        </div>
+        <p className="flex shrink-0 items-center gap-1 rounded-xl border border-ivory-line bg-navy-soft px-2.5 py-1.5 text-xs font-bold text-terracotta-ink">
+          <StarIcon size={14} className="text-terracotta" />
+          <span className="sr-only">{t.archives.rating}</span>
+          {bookmark.rating.toFixed(1)}
+        </p>
+      </div>
+    </article>
+  )
+}
+
+function HistoryList({ visits, landmarkById }: { visits: Visit[]; landmarkById: Map<string, LandmarkSummary> }) {
+  const t = useT()
+  const locales = LOCALES[useLanguage()]
+  const groups = useMemo(() => groupByDay(visits, t, locales), [visits, t, locales])
+  return groups.map(([label, items]) => (
+    <div key={label} className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3 className={eyebrow}>{label}</h3>
+        <span className="h-px flex-1 bg-ivory-line" />
+        <span className="text-xs font-semibold text-ink-muted">{t.archives.activities(items.length)}</span>
+      </div>
+      <ul className="flex flex-col gap-2.5">
+        {items.map((visit) => (
+          <HistoryRow key={visit.id} visit={visit} landmark={landmarkById.get(visit.landmarkId)} locales={locales} />
+        ))}
+      </ul>
+    </div>
+  ))
+}
+
+function HistoryRow({ visit, landmark, locales }: { visit: Visit; landmark?: LandmarkSummary; locales: string[] }) {
+  const time = new Date(visit.createdAt).toLocaleTimeString(locales, { hour: 'numeric', minute: '2-digit' })
+  return (
+    <li>
+      <Link
+        to={`/landmarks/${visit.landmarkId}`}
+        className={`flex items-center gap-3 rounded-2xl border border-ivory-line bg-ivory-surface p-3 transition-colors hover:bg-navy-soft ${focusRing}`}
+      >
+        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ivory-line bg-sage-soft text-sage-deep">
+          <LandmarkImage src={landmark?.imageUrl ?? null} alt="" className="size-full" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          <span className="flex max-w-full items-center gap-2">
+            <span className="truncate text-sm font-bold">{landmark?.name ?? visit.landmarkId}</span>
+            {visit.xpAwarded > 0 && (
+              <span className="shrink-0 rounded-md bg-sage-soft px-1.5 py-0.5 text-xs font-bold text-sage-deep">
+                +{visit.xpAwarded} XP
+              </span>
+            )}
+          </span>
+          <span className="flex max-w-full items-center gap-1.5 text-xs text-ink-muted">
+            <span className="shrink-0">{time}</span>
+            <span aria-hidden="true">•</span>
+            <span className="truncate">{landmark?.district ?? 'Cebu'}</span>
+          </span>
+          <ActivityBadge source={visit.source} />
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+/** Scanned / Visited / Viewed differ by icon and label, not colour alone (WCAG 1.4.1). */
+function ActivityBadge({ source }: { source: Visit['source'] }) {
+  const a = useT().archives
+  const [label, Icon, tone] =
+    source === 'scan'
+      ? ([a.scanned, CameraOutlineIcon, 'border-navy/25 bg-navy-soft text-navy'] as const)
+      : source === 'manual'
+        ? ([a.visited, CheckmarkCircleOutlineIcon, 'border-sage-deep/35 bg-sage-soft text-sage-deep'] as const)
+        : ([a.viewed, EyeOutlineIcon, 'border-terracotta/35 bg-terracotta-soft text-terracotta-ink'] as const)
+  return (
+    <span className={`mt-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-bold ${tone}`}>
+      <Icon size={14} />
+      <span>{label}</span>
+    </span>
+  )
+}
+
+function EmptyCard({
+  icon,
+  iconTone,
+  title,
+  to,
+  cta,
+  children,
+}: {
+  icon: ReactNode
+  iconTone: string
+  title: string
+  to: string
+  cta: string
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center rounded-3xl border border-ivory-line bg-ivory-surface p-8 text-center">
+      <span className={`mb-3 flex size-14 items-center justify-center rounded-2xl ${iconTone}`}>{icon}</span>
+      <h3 className="text-base font-bold">{title}</h3>
+      <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-muted">{children}</p>
+      <Link to={to} className={`mt-5 ${primaryCta}`}>
+        {cta}
+      </Link>
+    </div>
+  )
+}
+
+function EmptyHistoryView() {
+  const a = useT().archives
+  return (
+    <EmptyCard
+      icon={<TimeOutlineIcon size={28} />}
+      iconTone="bg-sage-soft text-sage-deep"
+      title={a.noHistory}
+      to="/scan"
+      cta={a.scanLandmark}
+    >
+      {a.noHistoryBody}
+    </EmptyCard>
+  )
+}
+
+function EmptyBothView() {
+  const a = useT().archives
+  return (
+    <div className="flex flex-col items-center rounded-3xl border border-ivory-line bg-ivory-surface px-6 py-10 text-center">
+      <span className="mb-4 flex size-16 items-center justify-center rounded-3xl bg-terracotta-soft text-terracotta-ink">
+        <BookOutlineIcon size={32} />
+      </span>
+      <h2 className="text-2xl font-extrabold">{a.empty}</h2>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-body">
+        {a.emptyBody}
+      </p>
+      {/* Stacked full-width on phones; side by side only when there is room for both labels. */}
+      <div className="mt-6 flex w-full flex-col gap-3 min-[420px]:w-auto min-[420px]:flex-row">
+        <Link to="/" className={primaryCta}>
+          <CompassOutlineIcon size={18} />
+          {a.exploreLandmarks}
+        </Link>
+        <Link to="/scan" className={secondaryCta}>
+          <CameraOutlineIcon size={18} />
+          {a.scanLandmarks}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+/** Groups visits into Today / Yesterday / date, newest first. */
+function groupByDay(visits: Visit[], t: Messages, locales: string[]): [string, Visit[]][] {
+  const sorted = [...visits].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  const groups = new Map<string, Visit[]>()
+  for (const visit of sorted) {
+    const label = dayLabel(new Date(visit.createdAt), t, locales)
+    const items = groups.get(label)
+    if (items) items.push(visit)
+    else groups.set(label, [visit])
+  }
+  return [...groups.entries()]
+}
+
+function dayLabel(date: Date, t: Messages, locales: string[]): string {
+  const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+  const today = new Date()
+  const days = Math.round((startOfDay(today) - startOfDay(date)) / 86_400_000)
+  if (days === 0) return t.archives.today
+  if (days === 1) return t.archives.yesterday
+  return date.toLocaleDateString(locales, { month: 'long', day: 'numeric', year: 'numeric' })
 }

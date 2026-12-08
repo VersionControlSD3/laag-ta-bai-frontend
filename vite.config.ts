@@ -21,8 +21,8 @@ export default defineConfig({
         name: 'Laag ta bAI',
         short_name: 'Laag ta bAI',
         description: 'Your AI travel buddy for Cebu heritage: scan landmarks, hear their stories, and explore.',
-        theme_color: '#2B0E0E',
-        background_color: '#2B0E0E',
+        theme_color: '#FFFBF4',
+        background_color: '#FFFBF4',
         display: 'standalone',
         orientation: 'portrait', // SRS 3.6.1: portrait-only PWA
         start_url: '/',
@@ -33,7 +33,14 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest}'],
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,jpg,webp,ico,webmanifest}',
+          // Only the Latin subsets of the self-hosted fonts (~104 KB); other subsets load on demand.
+          '**/*-latin-wght-*.woff2',
+        ],
+        // Decorative auth backgrounds load on demand instead of adding ~1 MB to
+        // every install; they are not needed for the offline shell (PR #17 review).
+        globIgnores: ['**/authenticationBG/**'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         navigateFallback: 'index.html',
@@ -66,7 +73,16 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Avoid starving lazy route imports when several jsdom suites start together.
+    maxWorkers: 3,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Use dev auth and the mock API's base URL in tests regardless of local .env.local settings.
+    env: {
+      VITE_API_URL: 'http://localhost:3000',
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_PUBLISHABLE_KEY: '',
+      VITE_GOOGLE_MAPS_API_KEY: '',
+    },
   },
 })
