@@ -35,19 +35,23 @@ function getSessionId(session: Session | null): string | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [recoverySessionId, setRecoverySessionId] = useState<string | null>(null)
+  const [pendingProfileDoneFor, setPendingProfileDoneFor] = useState<string | null>(null)
   const [devUser, setDevUser] = useState<AuthUser | null>(() => (supabase ? null : readJson<AuthUser | null>(DEV_KEY, null)))
   const [loading, setLoading] = useState(Boolean(supabase))
   const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!supabase) return
+    const client = supabase
     let active = true
     let receivedAuthEvent = false
+    let currentSession: Session | null = null
     let recoveryId = readJson<string | null>(RECOVERY_SESSION_KEY, null)
     let recoveryEventReceived = false
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined
 
     const syncSession = (next: Session | null, event?: AuthChangeEvent) => {
+      currentSession = next
       const sessionId = getSessionId(next)
       if (event === 'PASSWORD_RECOVERY') {
         recoveryId = sessionId
@@ -62,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // getSession validates the stored session and refreshes expired tokens (SRS 3.5.2.2).
-    supabase.auth.getSession().then(({ data }) => {
+    client.auth.getSession().then(({ data }) => {
       if (!active) return
       if (!receivedAuthEvent) syncSession(data.session)
       if (hasRecoveryCallback && !recoveryEventReceived) {
@@ -73,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(() => {
       if (active) setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+    const { data } = client.auth.onAuthStateChange((event, next) => {
       if (!active) return
       receivedAuthEvent = true
       syncSession(next, event)
@@ -83,9 +87,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false)
       }
     })
+    // Backgrounded mobile tabs can miss a cross-tab broadcast while frozen; re-check when woken.
+    const recheckStoredSession = () => {
+      if (currentSession || document.visibilityState === 'hidden') return
+      client.auth.getSession().then(({ data: { session: stored } }) => {
+        if (active && !currentSession && stored) syncSession(stored)
+      }).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', recheckStoredSession)
+    window.addEventListener('focus', recheckStoredSession)
     return () => {
       active = false
       clearTimeout(recoveryTimer)
+      document.removeEventListener('visibilitychange', recheckStoredSession)
+      window.removeEventListener('focus', recheckStoredSession)
       data.subscription.unsubscribe()
     }
   }, [])
@@ -95,21 +110,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // email when Supabase returns no session yet (PR #17 review).
   useEffect(() => {
     if (!session) return
+    const token = session.access_token
     const pending = readJson<PendingProfile | null>(PENDING_PROFILE_KEY, null)
     if (!pending) return
     if (pending.email.toLowerCase() !== (session.user.email ?? '').toLowerCase()) return
     // A pending profile only comes from the sign-up form, which requires the Terms checkbox.
     api
-      .updateMe({ nationality: pending.nationality, bio: pending.bio, acceptTerms: true }, session.access_token)
-      .then(() => {
+      .updateMe({ nationality: pending.nationality, bio: pending.bio, acceptTerms: true }, token)
+      .then(async () => {
         removeKey(PENDING_PROFILE_KEY)
-        // ProfileGate may already have read a profile without terms and sent the user to /complete-profile.
-        void queryClient.invalidateQueries({ queryKey: ['me'] })
+        // ProfileGate waits on isSyncingProfile so /complete-profile never flashes before PATCH finishes.
+        await queryClient.invalidateQueries({ queryKey: ['me'] })
       })
       .catch(() => {
         // Keep it: retried on the next sign-in / token refresh.
       })
+      .finally(() => {
+        setPendingProfileDoneFor(token)
+      })
   }, [session, queryClient])
+
+  const pendingProfile = session ? readJson<PendingProfile | null>(PENDING_PROFILE_KEY, null) : null
+  const isSyncingProfile = Boolean(
+    session &&
+      pendingProfile &&
+      pendingProfile.email.toLowerCase() === (session.user.email ?? '').toLowerCase() &&
+      pendingProfileDoneFor !== session.access_token,
+  )
 
   const value = useMemo<AuthState>(() => {
     const user = supabase ? fromSession(session) : devUser
@@ -119,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       token: supabase ? (session?.access_token ?? null) : devUser ? `dev:${devUser.id}` : null,
       isPasswordRecovery: recoverySessionId !== null && recoverySessionId === getSessionId(session),
+      isSyncingProfile,
       async signIn(email, password) {
         // POST /v1/auth/login (API #7). The API signs in with Supabase, or checks its in-memory
         // accounts in memory mode and issues a `dev:<id>` token.
@@ -128,16 +156,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!issued.refreshToken) throw new Error('The server did not return a refresh token. Please try again.')
           // Hand the tokens to the Supabase client so it persists and refreshes the session;
           // onAuthStateChange then updates `session`.
-          const { error } = await supabase.auth.setSession({
+          const result = await supabase.auth.setSession({
             access_token: issued.accessToken,
             refresh_token: issued.refreshToken,
           })
-          if (error) throw error
+          if (result?.error) throw result.error
+          if (result?.data?.session) setSession(result.data.session)
           return
         }
         const next = { id: user.id, email: user.email, displayName: user.displayName }
         writeJson(DEV_KEY, next)
         setDevUser(next)
+      },
+      async refreshSession() {
+        if (!supabase) return Boolean(devUser)
+        const { data } = await supabase.auth.getSession()
+        if (data.session) {
+          setSession(data.session)
+          return true
+        }
+        return false
       },
       async signUp({ email, password, displayName, nationality, bio }) {
         if (!supabase) throw new Error('Supabase is not configured. Use the dev sign-in.')
@@ -200,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setDevUser(null)
       },
     }
-  }, [session, devUser, loading, recoverySessionId])
+  }, [session, devUser, loading, recoverySessionId, isSyncingProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

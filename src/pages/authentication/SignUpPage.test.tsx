@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/api/client'
 import { AuthContext, EmailTakenError, type AuthState } from '@/features/auth/AuthContext'
 import { writeJson } from '@/lib/storage'
+import OnboardingPage from '@/pages/OnboardingPage'
 import { routes } from '@/routes'
-import { renderPage, renderRoutes } from '@/test/render'
+import { mockFetch, renderPage, renderRoutes } from '@/test/render'
 import SignUpPage from './SignUpPage'
 
 async function openRegister() {
@@ -514,6 +517,147 @@ describe('sign-up page', () => {
       expect(emailInput).toHaveValue('mistyped@exampl.com')
       expect(emailInput).toHaveFocus()
       expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Juan Dela Cruz')
+    })
+
+    it('automatically transitions to /onboarding when the email is confirmed in another tab of the same browser', async () => {
+      const user = userEvent.setup()
+      let confirmInOtherTab!: () => void
+      function Harness({ children }: { children: React.ReactNode }) {
+        const [status, setStatus] = useState<AuthState['status']>('signed-out')
+        confirmInOtherTab = () => setStatus('signed-in')
+        return (
+          <AuthContext.Provider
+            value={supabaseAuth({
+              status,
+              user: status === 'signed-in' ? { id: 'u1', email: 'maria@example.com', displayName: 'Juan Dela Cruz' } : null,
+              token: status === 'signed-in' ? 'token-1' : null,
+            })}
+          >
+            {children}
+          </AuthContext.Provider>
+        )
+      }
+
+      renderRoutes(
+        [
+          { path: '/register', element: <Harness><SignUpPage /></Harness> },
+          { path: '/onboarding', element: <Harness><OnboardingPage /></Harness> },
+        ],
+        '/register',
+      )
+
+      await fillAndSubmitValidForm(user, 'maria@example.com')
+      expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+      act(() => confirmInOtherTab())
+
+      expect(await screen.findByRole('heading', { name: 'Every corner has a story.' })).toBeInTheDocument()
+    })
+
+    it('automatically transitions to / when already onboarded and confirmation arrives in another tab', async () => {
+      const user = userEvent.setup()
+      writeJson('preferences', { onboarded: true })
+      mockFetch(() => ({ data: [] }))
+      let confirmInOtherTab!: () => void
+      function Harness({ children }: { children: React.ReactNode }) {
+        const [status, setStatus] = useState<AuthState['status']>('signed-out')
+        confirmInOtherTab = () => setStatus('signed-in')
+        return (
+          <AuthContext.Provider
+            value={supabaseAuth({
+              status,
+              user: status === 'signed-in' ? { id: 'u1', email: 'maria@example.com', displayName: 'Juan Dela Cruz' } : null,
+              token: status === 'signed-in' ? 'token-1' : null,
+            })}
+          >
+            {children}
+          </AuthContext.Provider>
+        )
+      }
+
+      renderRoutes(
+        [
+          { path: '/register', element: <Harness><SignUpPage /></Harness> },
+          { path: '/', element: <h1>Explore Home</h1> },
+        ],
+        '/register',
+      )
+
+      await fillAndSubmitValidForm(user, 'maria@example.com')
+      expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+      act(() => confirmInOtherTab())
+
+      expect(await screen.findByRole('heading', { name: 'Explore Home' })).toBeInTheDocument()
+    })
+
+    it('checks confirmation via "I\'ve confirmed my email — Continue": explains if still unconfirmed, then navigates once confirmed', async () => {
+      const user = userEvent.setup()
+      const signIn = vi
+        .fn()
+        .mockRejectedValueOnce(new ApiError(401, 'unauthorized', 'Invalid email or password'))
+        .mockResolvedValueOnce(undefined)
+      const refreshSession = vi.fn().mockResolvedValue(false)
+      const auth = supabaseAuth({ signIn, refreshSession })
+
+      renderRoutes(
+        [
+          { path: '/register', element: <AuthContext.Provider value={auth}><SignUpPage /></AuthContext.Provider> },
+          { path: '/onboarding', element: <h1>Onboarding Slides</h1> },
+        ],
+        '/register',
+      )
+
+      await fillAndSubmitValidForm(user, 'maria@example.com')
+      expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+      const continueBtn = screen.getByRole('button', { name: "I've confirmed my email — Continue" })
+      await user.click(continueBtn)
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent("Your email isn't confirmed yet.")
+      // Resend cooldown stays intact after a premature continue check.
+      expect(screen.getByRole('button', { name: 'Resend confirmation email' })).toBeDisabled()
+
+      await user.click(continueBtn)
+      expect(signIn).toHaveBeenLastCalledWith('maria@example.com', 'Secret123')
+      expect(await screen.findByRole('heading', { name: 'Onboarding Slides' })).toBeInTheDocument()
+    })
+
+    it('silently re-checks confirmation when returning to the tab from an external mail app or WebView', async () => {
+      const user = userEvent.setup()
+      const signIn = vi
+        .fn()
+        .mockRejectedValueOnce(new ApiError(401, 'unauthorized', 'Invalid email or password'))
+        .mockResolvedValueOnce(undefined)
+      const refreshSession = vi.fn().mockResolvedValue(false)
+      const auth = supabaseAuth({ signIn, refreshSession })
+
+      renderRoutes(
+        [
+          { path: '/register', element: <AuthContext.Provider value={auth}><SignUpPage /></AuthContext.Provider> },
+          { path: '/onboarding', element: <h1>Onboarding Slides</h1> },
+        ],
+        '/register',
+      )
+
+      await fillAndSubmitValidForm(user, 'maria@example.com')
+      expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+      // First return before confirming: silent failure shows no red error alert.
+      fireEvent.blur(window)
+      fireEvent.focus(window)
+      await vi.waitFor(() => expect(signIn).toHaveBeenCalledTimes(1))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+      // Advance past the 2s focus-check throttle, then return after confirming in Gmail WebView.
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000)
+      fireEvent.blur(window)
+      fireEvent.focus(window)
+
+      expect(await screen.findByRole('heading', { name: 'Onboarding Slides' })).toBeInTheDocument()
+      vi.restoreAllMocks()
     })
   })
 })

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, fireEvent, renderHook, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '@/AppProviders'
@@ -114,5 +114,18 @@ describe('AuthProvider records Terms acceptance for email sign-ups', () => {
     const auth = await renderAuth()
     await auth.current.signUp({ ...input, nationality: 'Filipino', bio: 'Hi' })
     expect(patchBodies(fetch)).toEqual([{ nationality: 'Filipino', bio: 'Hi', acceptTerms: true }])
+  })
+
+  it('detects a newly confirmed session when a backgrounded tab regains focus', async () => {
+    mockFetch(() => ({ data: {} }))
+    const auth = await renderAuth('signed-out')
+
+    storedSession = session
+    act(() => {
+      fireEvent.focus(window)
+    })
+
+    await waitFor(() => expect(auth.current.status).toBe('signed-in'))
+    expect(auth.current.user?.email).toBe('gia@example.test')
   })
 })

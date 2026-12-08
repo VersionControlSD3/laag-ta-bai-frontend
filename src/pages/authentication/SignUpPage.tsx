@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ApiError } from '@/api/client'
 import { AuthScreen } from '@/components/AuthScreen'
 import { NationalitySelect } from '@/components/NationalitySelect'
 import {
@@ -16,6 +17,7 @@ import { EmailTakenError, useAuth } from '@/features/auth/AuthContext'
 import { DevSignIn } from '@/features/auth/DevSignIn'
 import { getPasswordRules } from '@/features/auth/passwordRules'
 import { signInErrorMessage } from '@/features/auth/signInError'
+import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { LOCALES, useLanguage, useT } from '@/i18n'
 import { nationalityOptions } from '@/lib/nationality'
 import './SignUpPage.css'
@@ -259,9 +261,11 @@ function parseRateLimitCooldown(error: unknown): number | null {
 
 export default function SignUpPage() {
   const auth = useAuth()
+  const { onboarded } = usePreferences()
   const t = useT()
   const s = t.auth.signUp
   const navigate = useNavigate()
+  const postConfirmTarget = onboarded ? '/' : '/onboarding'
   const emailInputRef = useRef<HTMLInputElement>(null)
   const focusEmailOnReturnRef = useRef(false)
   const [form, setForm] = useState({ displayName: '', email: '', dateOfBirth: '', nationality: '', password: '', confirmPassword: '', bio: '', acceptedTerms: false })
@@ -270,6 +274,9 @@ export default function SignUpPage() {
   const [takenEmail, setTakenEmail] = useState<string | null>(null)
   const [confirmEmail, setConfirmEmail] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [checkingConfirmation, setCheckingConfirmation] = useState(false)
+  const [confirmCheckError, setConfirmCheckError] = useState<string | null>(null)
+  const checkingConfirmationRef = useRef(false)
   const [resending, setResending] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -284,6 +291,78 @@ export default function SignUpPage() {
   const errorRef = useRef<HTMLParagraphElement>(null)
   const submitted = submitCount > 0
   const consentChecked = submitted || blockedGoogleCount > 0
+
+  // Same-browser confirmation broadcasts SIGNED_IN across tabs; advance straight into onboarding.
+  useEffect(() => {
+    if (!confirmEmail || auth.status !== 'signed-in') return
+    navigate(postConfirmTarget, { replace: true })
+  }, [confirmEmail, auth.status, navigate, postConfirmTarget])
+
+  // Cross-device / separate WebView confirmation doesn't share localStorage: refresh or sign in cleanly.
+  const verifyConfirmation = useCallback(
+    async (silent: boolean) => {
+      if (checkingConfirmationRef.current || auth.status === 'signed-in') return
+      checkingConfirmationRef.current = true
+      if (!silent) {
+        setCheckingConfirmation(true)
+        setConfirmCheckError(null)
+      }
+      try {
+        if (await auth.refreshSession?.()) {
+          navigate(postConfirmTarget, { replace: true })
+          return
+        }
+        if (!form.email || !form.password) return
+        await auth.signIn(form.email.trim(), form.password)
+        navigate(postConfirmTarget, { replace: true })
+      } catch (e) {
+        if (!silent) {
+          const unconfirmed =
+            (e instanceof ApiError && e.status === 401) ||
+            (e instanceof Error && /not confirmed|invalid login credentials|invalid email or password/i.test(e.message))
+          setConfirmCheckError(unconfirmed ? s.notConfirmedYet : signInErrorMessage(e, t, t.auth.errors.loginFailed))
+        }
+      } finally {
+        checkingConfirmationRef.current = false
+        if (!silent) setCheckingConfirmation(false)
+      }
+    },
+    [auth, form.email, form.password, navigate, postConfirmTarget, s.notConfirmedYet, t],
+  )
+
+  useEffect(() => {
+    if (!confirmEmail || auth.status === 'signed-in') return
+    let leftTab = document.visibilityState === 'hidden'
+    let lastCheckAt = 0
+
+    const markLeft = () => {
+      leftTab = true
+    }
+    const maybeRecheck = () => {
+      if (!leftTab || document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastCheckAt < 2000) return
+      leftTab = false
+      lastCheckAt = now
+      void verifyConfirmation(true)
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        leftTab = true
+        return
+      }
+      maybeRecheck()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener('blur', markLeft)
+    window.addEventListener('focus', maybeRecheck)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('blur', markLeft)
+      window.removeEventListener('focus', maybeRecheck)
+    }
+  }, [confirmEmail, auth.status, verifyConfirmation])
 
   useEffect(() => {
     if (resendCooldown <= 0) return
@@ -348,10 +427,11 @@ export default function SignUpPage() {
       })
       if (needsConfirmation) {
         setResendFeedback(null)
+        setConfirmCheckError(null)
         setResendCooldown(RESEND_COOLDOWN_SECONDS)
         setConfirmEmail(true)
       } else {
-        navigate('/')
+        navigate(postConfirmTarget, { replace: true })
       }
     } catch (e) {
       if (e instanceof EmailTakenError) {
@@ -389,6 +469,8 @@ export default function SignUpPage() {
   const handleUseDifferentEmail = () => {
     focusEmailOnReturnRef.current = true
     setConfirmEmail(false)
+    setConfirmCheckError(null)
+    setCheckingConfirmation(false)
     setResendFeedback(null)
     setResendCooldown(0)
     setError(null)
@@ -424,14 +506,30 @@ export default function SignUpPage() {
             <>
               <h1 className="text-center font-display text-[2.25rem] leading-[1.15] font-bold tracking-tight text-ink">{s.checkEmail}</h1>
               <div role="status" className="mt-4 rounded-2xl border border-ivory-line bg-sage-soft p-4 text-center text-ink">
-                <p>{s.checkEmailBefore} <strong>{form.email}</strong> {s.checkEmailAfter}</p>
+                <p>{s.checkEmailBefore} <strong className="wrap-anywhere">{form.email}</strong> {s.checkEmailAfter}</p>
                 <p className="mt-2 text-xs text-ink-body">{s.spam}</p>
               </div>
               <button
                 type="button"
+                disabled={checkingConfirmation}
+                onClick={() => void verifyConfirmation(false)}
+                className="mt-5 min-h-14 w-full rounded-xl bg-navy px-4 py-3 text-base font-bold text-on-navy shadow-navy transition-colors hover:bg-navy-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
+              >
+                {checkingConfirmation ? s.checkingConfirmation : s.confirmedContinue}
+              </button>
+              {confirmCheckError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-center text-sm font-semibold text-danger"
+                >
+                  {confirmCheckError}
+                </p>
+              )}
+              <button
+                type="button"
                 disabled={resending || resendCooldown > 0}
                 onClick={() => void handleResendConfirmation()}
-                className="mt-5 min-h-14 w-full rounded-xl bg-navy px-4 text-base font-bold text-on-navy shadow-navy transition-colors hover:bg-navy-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
+                className="mt-3 min-h-14 w-full rounded-xl border border-ivory-line bg-ivory-surface px-4 py-3 text-base font-semibold text-ink transition-colors hover:bg-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
               >
                 {resending ? s.sending : s.resend}
               </button>
@@ -556,7 +654,7 @@ export default function SignUpPage() {
           )}
 
           {/* Sign-in footer */}
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-ink-muted">{s.haveAccount} <Link to="/login" className="flex min-h-12 items-center rounded-lg font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-navy">{s.signIn}</Link></p>
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-ink-muted">{s.haveAccount} <Link to="/login" className="touch-target flex items-center justify-center rounded-lg px-1 font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-navy">{s.signIn}</Link></p>
       </div>
     </AuthScreen>
   )

@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { writeJson } from '@/lib/storage'
 import { routes } from '@/routes'
-import { renderRoutes } from '@/test/render'
+import { mockFetch, renderRoutes } from '@/test/render'
 
 describe('OnboardingPage', () => {
   it('walks three slides and ends on Permissions, then Sign up', async () => {
@@ -67,5 +68,30 @@ describe('OnboardingPage', () => {
     renderRoutes(routes, '/onboarding')
     await userEvent.click(await screen.findByRole('button', { name: 'Skip onboarding' }))
     expect(await screen.findByRole('button', { name: /sign in|log in/i })).toBeInTheDocument()
+  })
+
+  it('sends an already signed-in user to Explore after Permissions (or Skip) instead of back to Sign up', async () => {
+    mockFetch((url) =>
+      url.pathname.endsWith('/v1/me')
+        ? {
+            data: {
+              profile: { id: 'local-dev-user', displayName: 'Maria', termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+              email: 'maria@example.com',
+              rank: { level: 1, title: 'Wanderer', xp: 0, currentLevelXp: 0, nextLevelXp: 100 },
+              stats: { visitedCount: 0, districtCoveragePercent: 0, streakCount: 0 },
+              badges: [],
+              recentVisits: [],
+            },
+          }
+        : { data: [] },
+    )
+    writeJson('dev-user', { id: 'local-dev-user', email: 'maria@example.com', displayName: 'Maria' })
+    renderRoutes(routes, '/onboarding')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Page 3 of 3' }))
+    await userEvent.click(screen.getByRole('button', { name: /Start exploring/ }))
+    expect(await screen.findByRole('heading', { name: 'Ready to explore?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
   })
 })
