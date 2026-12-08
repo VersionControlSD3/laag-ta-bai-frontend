@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { LandmarkSummary, Visit } from '@/api/types'
 import { useLandmarks, useMe } from '@/api/hooks'
+import { LandmarkImage } from '@/components/LandmarkCard'
 import { SignInPrompt } from '@/components/SignInPrompt'
 import { ErrorMessage, Loading } from '@/components/StateMessage'
 import {
@@ -16,7 +17,6 @@ import {
   CompassOutlineIcon,
   EyeOutlineIcon,
   LocationIcon,
-  LocationOutlineIcon,
   StarIcon,
   TimeOutlineIcon,
 } from '@/components/icons/ionicons'
@@ -218,13 +218,7 @@ function PlaceCard({ bookmark, onRemove }: { bookmark: Bookmark; onRemove: () =>
   return (
     <article className="relative overflow-hidden rounded-3xl border border-ivory-line bg-ivory-surface">
       <div className="relative h-44 bg-sage-soft">
-        {bookmark.imageUrl ? (
-          <img src={bookmark.imageUrl} alt="" className="size-full object-cover" loading="lazy" />
-        ) : (
-          <div className="flex size-full items-center justify-center text-sage-deep">
-            <CompassOutlineIcon size={40} />
-          </div>
-        )}
+        <LandmarkImage src={bookmark.imageUrl} alt="" className="size-full" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-navy/60 to-transparent" />
         <span className="absolute top-3 left-3 flex h-7 items-center rounded-full bg-terracotta-soft px-3 text-xs font-bold tracking-wide text-terracotta-ink">
           {t.common.categories[bookmark.category] ?? bookmark.category}
@@ -296,11 +290,7 @@ function HistoryRow({ visit, landmark, locales }: { visit: Visit; landmark?: Lan
         className={`flex items-center gap-3 rounded-2xl border border-ivory-line bg-ivory-surface p-3 transition-colors hover:bg-navy-soft ${focusRing}`}
       >
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ivory-line bg-sage-soft text-sage-deep">
-          {landmark?.imageUrl ? (
-            <img src={landmark.imageUrl} alt="" className="size-full object-cover" loading="lazy" />
-          ) : (
-            <LocationOutlineIcon size={20} />
-          )}
+          <LandmarkImage src={landmark?.imageUrl ?? null} alt="" className="size-full" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <span className="flex max-w-full items-center gap-2">
