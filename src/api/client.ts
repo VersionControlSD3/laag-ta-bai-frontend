@@ -102,9 +102,6 @@ function toQuery(params: Record<string, string | number | boolean | undefined>):
 }
 
 export const api = {
-  /** Bugs #11/#16: whether an email already has an account. One attempt: sign-up must not wait on retries. */
-  emailStatus: (email: string) =>
-    apiRequest<{ registered: boolean }>('/v1/auth/email-status', { method: 'POST', json: { email } }, 1),
   /** Bug #24/#25: creates the account and persists nationality, bio and Terms server-side. One attempt (non-idempotent). */
   signup: (input: SignUpRequest) =>
     apiRequest<SignUpResult>('/v1/auth/signup', { method: 'POST', json: input }, 1),

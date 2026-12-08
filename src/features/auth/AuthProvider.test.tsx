@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '@/AppProviders'
@@ -317,6 +317,36 @@ describe('AuthProvider records Terms acceptance and avoids ProfileGate race', ()
 
     expect(await screen.findByRole('heading', { name: 'Explore Ready' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Complete Profile Screen' })).not.toBeInTheDocument()
+  })
+
+  it('lets a signed-in user into the app when offline (useMe paused)', async () => {
+    storedSession = session
+    onlineManager.setOnline(false)
+    try {
+      const router = createMemoryRouter(
+        [
+          {
+            element: <ProfileGate />,
+            children: [{ path: '/', element: <h1>Explore Ready</h1> }],
+          },
+          { path: '/complete-profile', element: <h1>Complete Profile Screen</h1> },
+        ],
+        { initialEntries: ['/'] },
+      )
+
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </QueryClientProvider>,
+      )
+
+      expect(await screen.findByRole('heading', { name: 'Explore Ready' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Complete Profile Screen' })).not.toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('detects a newly confirmed session when a backgrounded tab regains focus', async () => {

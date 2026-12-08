@@ -9,12 +9,16 @@ import { useAuth } from './AuthContext'
  */
 export function ProfileGate() {
   const { status, token, isSyncingProfile } = useAuth()
-  const { data, dataUpdatedAt, errorUpdatedAt } = useMe()
+  const { data, fetchStatus, dataUpdatedAt, errorUpdatedAt } = useMe()
   // Wait while auth restores a session (e.g. email confirmation callback), while sign-up profile
   // fields (including acceptTerms) sync, and until the first /v1/me response settles for a signed-in
   // user. Only the first: a refetch after an error goes back to "pending", and pages that refetch
-  // on mount would loop. A failed request (offline, API down) still lets the user in.
-  if (status === 'loading' || isSyncingProfile || (Boolean(token) && !dataUpdatedAt && !errorUpdatedAt)) {
+  // on mount would loop. A failed or offline-paused request still lets the user in.
+  if (
+    status === 'loading' ||
+    isSyncingProfile ||
+    (Boolean(token) && fetchStatus !== 'paused' && !dataUpdatedAt && !errorUpdatedAt)
+  ) {
     return <Loading />
   }
 

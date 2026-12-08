@@ -28,8 +28,9 @@ export default function OnboardingPage() {
   const slide = slides[index]
   const last = index === slides.length - 1
 
-  // Confirmation links land on /onboarding; users who already onboarded in this browser go straight to /.
-  if (startedOnboarded && auth.status === 'loading') return <Loading />
+  // Wait for auth to settle so confirmation links landing on /onboarding know whether the user is
+  // signed in before rendering slides or redirecting an already-onboarded browser straight to /.
+  if (auth.status === 'loading') return <Loading />
   if (startedOnboarded && auth.status === 'signed-in') return <Navigate to="/" replace />
 
   // replace: back from Permissions or Login must not return to the slides.
