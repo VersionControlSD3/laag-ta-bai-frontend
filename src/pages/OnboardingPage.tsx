@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
+import { Loading } from '@/components/StateMessage'
 import { useAuth } from '@/features/auth/AuthContext'
 import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { ArrowForwardIcon } from '@/components/icons/ionicons'
@@ -20,9 +21,16 @@ export default function OnboardingPage() {
   const navigate = useNavigate()
   const [index, setIndex] = useState(0)
   const swipeX = useRef<number | null>(null)
+  // Remember whether onboarding was already done on arrival so finishing the slides (which sets
+  // onboarded: true right before navigating to /permissions) never redirects away from /permissions.
+  const [startedOnboarded] = useState(() => prefs.onboarded)
   const slides = t.slides.map((copy, i) => ({ ...copy, image: SLIDE_IMAGES[i] }))
   const slide = slides[index]
   const last = index === slides.length - 1
+
+  // Confirmation links land on /onboarding; users who already onboarded in this browser go straight to /.
+  if (startedOnboarded && auth.status === 'loading') return <Loading />
+  if (startedOnboarded && auth.status === 'signed-in') return <Navigate to="/" replace />
 
   // replace: back from Permissions or Login must not return to the slides.
   const finish = (completed: boolean) => {

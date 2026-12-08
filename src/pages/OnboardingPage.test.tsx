@@ -94,4 +94,28 @@ describe('OnboardingPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
   })
+
+  it('redirects an already-onboarded signed-in user straight to Explore when a confirmation link opens /onboarding (bug #25)', async () => {
+    mockFetch((url) =>
+      url.pathname.endsWith('/v1/me')
+        ? {
+            data: {
+              profile: { id: 'local-dev-user', displayName: 'Maria', termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+              email: 'maria@example.com',
+              rank: { level: 1, title: 'Wanderer', xp: 0, currentLevelXp: 0, nextLevelXp: 100 },
+              stats: { visitedCount: 0, districtCoveragePercent: 0, streakCount: 0 },
+              badges: [],
+              recentVisits: [],
+            },
+          }
+        : { data: [] },
+    )
+    writeJson('preferences', { onboarded: true })
+    writeJson('dev-user', { id: 'local-dev-user', email: 'maria@example.com', displayName: 'Maria' })
+    renderRoutes(routes, '/onboarding')
+
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Every corner has a story.' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Complete your profile' })).not.toBeInTheDocument()
+  })
 })
