@@ -1,10 +1,8 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import type { LandmarkSummary } from '@/api/types'
 import {
-  ArrowForwardIcon,
-  BusOutlineIcon,
   CloseOutlineIcon,
   ContractOutlineIcon,
   ExpandOutlineIcon,
@@ -67,9 +65,6 @@ function frameLandmarks(map: GoogleMap, landmarks: LandmarkSummary[]) {
 export function ExploreMap({ hidden, landmarks, location, locating, locationStatus = 'idle', onRefreshLocation, theme }: ExploreMapProps) {
   const apiKey = env.googleMapsApiKey
   const t = useT().explore.map
-  const commuteId = useId()
-  const commuteTitleId = `${commuteId}-title`
-  const commuteHintId = `${commuteId}-hint`
   const container = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const framed = useRef(false)
@@ -262,51 +257,24 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
           )}
         </div>
         {/* Sits above Google's logo and attribution row, which must stay visible. */}
-        <div className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-3 ${fullscreen ? 'bottom-[calc(2rem+env(safe-area-inset-bottom))]' : 'bottom-8'}`}>
-          {ready && location && (
-            <button
-              type="button"
-              onClick={onRefreshLocation}
-              disabled={locating}
-              aria-label={t.recenter}
-              className={`${mapButton} disabled:opacity-70`}
-            >
-              <LocateOutlineIcon size={20} aria-hidden />
-            </button>
-          )}
-          {fullscreen && preview && <div className="pointer-events-auto self-stretch">{preview}</div>}
-        </div>
+        {((ready && location) || (fullscreen && preview)) && (
+          <div className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-3 ${fullscreen ? 'bottom-[calc(2rem+env(safe-area-inset-bottom))]' : 'bottom-8'}`}>
+            {ready && location && (
+              <button
+                type="button"
+                onClick={onRefreshLocation}
+                disabled={locating}
+                aria-label={t.recenter}
+                className={`${mapButton} disabled:opacity-70`}
+              >
+                <LocateOutlineIcon size={20} aria-hidden />
+              </button>
+            )}
+            {fullscreen && preview && <div className="pointer-events-auto self-stretch">{preview}</div>}
+          </div>
+        )}
       </div>
       {!fullscreen && preview && <div className="mt-3">{preview}</div>}
-      {!fullscreen && (
-        <Link
-          to="/commute"
-          aria-labelledby={commuteTitleId}
-          aria-describedby={commuteHintId}
-          className={`mt-3 flex min-h-16 w-full items-center gap-3 rounded-2xl bg-navy px-4 py-3 text-on-navy shadow-navy transition-colors hover:bg-navy-pressed active:bg-navy-pressed ${focus}`}
-        >
-          <span
-            aria-hidden
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-on-navy/15 text-on-navy"
-          >
-            <BusOutlineIcon size={22} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-            <span id={commuteTitleId} className="text-[0.9375rem] leading-5 font-bold">
-              {t.localCommute}
-            </span>
-            <span id={commuteHintId} className="text-xs leading-4 text-on-navy/85">
-              {t.localCommuteHint}
-            </span>
-          </span>
-          <span
-            aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-on-navy/15 text-on-navy"
-          >
-            <ArrowForwardIcon size={16} />
-          </span>
-        </Link>
-      )}
     </section>
   )
 }

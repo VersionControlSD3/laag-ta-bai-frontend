@@ -257,7 +257,8 @@ describe('LocalCommutePage', () => {
     renderRoutes(routes, '/')
 
     const mapRegion = await screen.findByRole('region', { name: 'Explore map' })
-    const commuteLink = within(mapRegion).getByRole('link', { name: 'Local Commute' })
+    expect(within(mapRegion).queryByRole('link', { name: 'Local Commute' })).not.toBeInTheDocument()
+    const commuteLink = screen.getByRole('link', { name: 'Local Commute' })
     expect(commuteLink).toHaveAttribute('href', '/commute')
     expect(commuteLink).toHaveAccessibleDescription('Jeepney, bus & transit routes across Cebu')
 

@@ -240,15 +240,10 @@ it('fits the map to the landmarks when location is off', async () => {
   expect(map.moveCamera).not.toHaveBeenCalled()
 })
 
-it('renders a full-width Local Commute CTA card below the map preview and hides it in full-screen mode', async () => {
+it('omits the bottom overlay container when there is no recenter control or fullscreen preview', async () => {
   await renderReadyMap({ landmarks: [casa] })
 
   const region = screen.getByRole('region', { name: 'Explore map' })
-  const commute = within(region).getByRole('link', { name: 'Local Commute' })
-  expect(commute).toHaveAttribute('href', '/commute')
-  expect(commute).toHaveAccessibleDescription('Jeepney, bus & transit routes across Cebu')
-  expect(commute).toHaveClass('w-full', 'bg-navy', 'text-on-navy')
-
-  fireEvent.click(screen.getByRole('button', { name: 'Open full-screen map' }))
-  expect(screen.queryByRole('link', { name: 'Local Commute' })).toBeNull()
+  expect(within(region).queryByRole('link', { name: 'Local Commute' })).toBeNull()
+  expect(region.querySelector('.bottom-8')).toBeNull()
 })
