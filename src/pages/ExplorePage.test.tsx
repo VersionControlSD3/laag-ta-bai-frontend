@@ -133,9 +133,10 @@ describe('ExplorePage', () => {
       district: 'Cebu City (Downtown)',
       rating: 4.8,
     }
-    mockFetch(() => ({ data: [casa, fort, basilica, magellan] }))
+    const fetchSpy = mockFetch(() => ({ data: [casa, fort, basilica, magellan] }))
     renderPage(<ExplorePage />)
     await screen.findByRole('region', { name: 'Today' })
+    expect(fetchSpy.mock.calls.some(([input]) => String(input).includes('limit=100'))).toBe(true)
 
     const searchbox = screen.getByRole('searchbox', { name: 'Search landmarks' })
 
@@ -145,14 +146,19 @@ describe('ExplorePage', () => {
     expect(within(results).getByRole('link', { name: /Magellan's Cross/ })).toBeInTheDocument()
     expect(within(results).queryByRole('link', { name: /Fort San Pedro/ })).not.toBeInTheDocument()
 
-    // Accent-free query matches Santo Niño
+    // Local Cebu abbreviation ("Sto. Niño") matches Santo Niño
     await userEvent.clear(searchbox)
-    await userEvent.type(searchbox, 'santo nino')
+    await userEvent.type(searchbox, 'Sto. Niño')
     expect(within(screen.getByRole('region', { name: 'Search results' })).getByRole('link', { name: /Santo Niño/ })).toBeInTheDocument()
 
     // Transposition typo matches Fort San Pedro
     await userEvent.clear(searchbox)
     await userEvent.type(searchbox, 'fort san pedor')
     expect(within(screen.getByRole('region', { name: 'Search results' })).getByRole('link', { name: /Fort San Pedro/ })).toBeInTheDocument()
+
+    // Punctuation-only query returns No matches rather than the full catalog
+    await userEvent.clear(searchbox)
+    await userEvent.type(searchbox, '???')
+    expect(await screen.findByText('No matches')).toBeInTheDocument()
   })
 })

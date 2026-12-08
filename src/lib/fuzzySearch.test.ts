@@ -41,10 +41,13 @@ const cebuanoCategories: Record<string, string> = {
 }
 
 describe('normalizeSearchText & editDistance', () => {
-  it('strips accents, apostrophes, and punctuation', () => {
+  it('strips accents, apostrophes, and punctuation and expands local abbreviations', () => {
     expect(normalizeSearchText("Magellan's Cross")).toBe('magellans cross')
     expect(normalizeSearchText('Basilica Minore del Santo Niño')).toBe('basilica minore del santo nino')
     expect(normalizeSearchText('Yap-Sandiego Ancestral House')).toBe('yap sandiego ancestral house')
+    expect(normalizeSearchText('Sto. Niño')).toBe('santo nino')
+    expect(normalizeSearchText('Sta. Cruz')).toBe('santa cruz')
+    expect(normalizeSearchText('Mt. Manunggal')).toBe('mount manunggal')
   })
 
   it('counts transpositions as a single edit', () => {
@@ -55,8 +58,10 @@ describe('normalizeSearchText & editDistance', () => {
 })
 
 describe('fuzzySearchLandmarks', () => {
-  it('matches diacritics, apostrophes, and hyphenated names seamlessly', () => {
+  it('matches diacritics, apostrophes, hyphenated names, and local Sto./Sta./Mt. abbreviations', () => {
     expect(fuzzySearchLandmarks(catalog, 'santo nino')[0]?.id).toBe('basilica-santo-nino')
+    expect(fuzzySearchLandmarks(catalog, 'Sto. Niño')[0]?.id).toBe('basilica-santo-nino')
+    expect(fuzzySearchLandmarks(catalog, 'sto nino')[0]?.id).toBe('basilica-santo-nino')
     expect(fuzzySearchLandmarks(catalog, 'magellans cross')[0]?.id).toBe('magellans-cross')
     expect(fuzzySearchLandmarks(catalog, 'yap sandiego')[0]?.id).toBe('yap-sandiego-house')
   })
@@ -79,6 +84,7 @@ describe('fuzzySearchLandmarks', () => {
     expect(fuzzySearchLandmarks(catalog, 'busay leah')[0]?.id).toBe('temple-of-leah')
     expect(fuzzySearchLandmarks(catalog, 'santonino')[0]?.id).toBe('basilica-santo-nino')
     expect(fuzzySearchLandmarks(catalog, 'magellancross')[0]?.id).toBe('magellans-cross')
+    expect(fuzzySearchLandmarks(catalog, 'magelancross')[0]?.id).toBe('magellans-cross')
     expect(fuzzySearchLandmarks(catalog, 'parian').map((l) => l.id)).toEqual(
       expect.arrayContaining(['casa-gorordo', 'heritage-of-cebu-monument', 'yap-sandiego-house']),
     )
@@ -99,10 +105,32 @@ describe('fuzzySearchLandmarks', () => {
     expect(templeMatches.slice(0, 2).map((l) => l.id)).toEqual(['temple-of-leah', 'taoist-temple'])
   })
 
-  it('returns no matches for unrelated queries', () => {
+  it('preserves nearest-first GPS distance ordering for equal-score matches', () => {
+    const nearChurch = { ...make('basilica-santo-nino', 'Basilica Minore del Santo Niño', 'church', 'Downtown', 4.5), distanceMeters: 200 }
+    const farChurch = { ...make('simala-shrine', 'Simala Shrine', 'church', 'Sibonga', 4.9), distanceMeters: 55_000 }
+
+    expect(fuzzySearchLandmarks([farChurch, nearChurch], 'simbahan', cebuanoCategories).map((l) => l.id)).toEqual([
+      'basilica-santo-nino',
+      'simala-shrine',
+    ])
+
+    // Without GPS coordinates, equal-score matches still fall back to rating descending.
+    const noGpsNear = make('basilica-santo-nino', 'Basilica Minore del Santo Niño', 'church', 'Downtown', 4.5)
+    const noGpsFar = make('simala-shrine', 'Simala Shrine', 'church', 'Sibonga', 4.9)
+    expect(fuzzySearchLandmarks([noGpsNear, noGpsFar], 'simbahan', cebuanoCategories).map((l) => l.id)).toEqual([
+      'simala-shrine',
+      'basilica-santo-nino',
+    ])
+  })
+
+  it('returns no matches for unrelated, punctuation-only, emoji, or non-Latin queries', () => {
     expect(fuzzySearchLandmarks(catalog, 'zzz')).toEqual([])
     expect(fuzzySearchLandmarks(catalog, 'manila')).toEqual([])
     expect(fuzzySearchLandmarks(catalog, 'qwerty')).toEqual([])
+    expect(fuzzySearchLandmarks(catalog, '???')).toEqual([])
+    expect(fuzzySearchLandmarks(catalog, '!!!')).toEqual([])
+    expect(fuzzySearchLandmarks(catalog, '🏝️')).toEqual([])
+    expect(fuzzySearchLandmarks(catalog, 'セブ')).toEqual([])
   })
 
   it('returns the full list unchanged when the query is blank', () => {

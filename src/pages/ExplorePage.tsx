@@ -36,7 +36,7 @@ export default function ExplorePage() {
   const coords = geo.coords ? { lat: geo.coords.lat, lng: geo.coords.lng } : {}
   // Waits for coordinates: without them the radius means nothing and the request is wasted data.
   const nearby = useLandmarks({ ...coords, radiusKm: 5, limit: 10 }, { enabled: geo.status === 'ready' })
-  const results = useLandmarks({ category, free: freeOnly || undefined, ...coords })
+  const results = useLandmarks({ category, free: freeOnly || undefined, limit: 100, ...coords })
   const filtering = Boolean(q.trim() || category || freeOnly)
   const filteredResults = useMemo(
     () => (results.data ? (q.trim() ? fuzzySearchLandmarks(results.data, q, t.common.categories) : results.data) : []),

@@ -1,17 +1,26 @@
 import type { LandmarkSummary } from '@/api/types'
 
+const LOCAL_ABBREVIATIONS: Record<string, string> = {
+  sto: 'santo',
+  sta: 'santa',
+  mt: 'mount',
+}
+
 /**
- * Normalises text for accent-, apostrophe-, and punctuation-insensitive matching:
- * e.g. "Magellan's Cross" -> "magellans cross", "Santo Niño" -> "santo nino", "Yap-Sandiego" -> "yap sandiego".
+ * Normalises text for accent-, apostrophe-, and punctuation-insensitive matching,
+ * expanding common local Cebu/Filipino prefixes (`Sto.` -> `santo`, `Sta.` -> `santa`, `Mt.` -> `mount`):
+ * e.g. "Magellan's Cross" -> "magellans cross", "Sto. Niño" -> "santo nino", "Yap-Sandiego" -> "yap sandiego".
  */
 export function normalizeSearchText(value: string): string {
-  return value
+  const cleaned = value
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/['‘’ʼ`]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
+  if (!cleaned) return ''
+  return cleaned.replace(/\b(sto|sta|mt)\b/g, (word) => LOCAL_ABBREVIATIONS[word] ?? word)
 }
 
 function tokenize(value: string): string[] {
@@ -124,11 +133,16 @@ function scoreLandmark(landmark: LandmarkSummary, queryNorm: string, queryTokens
       compactBonus = 75
     } else if (queryCompact.length >= 6) {
       const maxCompactEdits = queryCompact.length >= 8 ? 2 : 1
-      const sliceLen = Math.min(nameCompact.length, queryCompact.length + maxCompactEdits)
       if (Math.abs(nameCompact.length - queryCompact.length) <= maxCompactEdits && editDistance(queryCompact, nameCompact) <= maxCompactEdits) {
         compactBonus = 50
-      } else if (sliceLen >= queryCompact.length && editDistance(queryCompact, nameCompact.slice(0, queryCompact.length)) <= 1) {
-        compactBonus = 45
+      } else if (nameCompact.length >= queryCompact.length) {
+        const maxSlice = Math.min(nameCompact.length, queryCompact.length + maxCompactEdits)
+        for (let len = queryCompact.length; len <= maxSlice; len++) {
+          if (editDistance(queryCompact, nameCompact.slice(0, len)) <= 1) {
+            compactBonus = 45
+            break
+          }
+        }
       }
     }
   }
@@ -172,10 +186,10 @@ export function fuzzySearchLandmarks(
   query: string,
   categoryLabels?: Record<string, string>,
 ): LandmarkSummary[] {
+  if (!query.trim()) return [...landmarks]
   const queryNorm = normalizeSearchText(query)
-  if (!queryNorm) return [...landmarks]
+  if (!queryNorm) return []
   const queryTokens = queryNorm.split(' ').filter(Boolean)
-  if (queryTokens.length === 0) return [...landmarks]
 
   return landmarks
     .map((landmark) => ({
@@ -183,6 +197,14 @@ export function fuzzySearchLandmarks(
       score: scoreLandmark(landmark, queryNorm, queryTokens, categoryLabels),
     }))
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || b.landmark.rating - a.landmark.rating || a.landmark.name.localeCompare(b.landmark.name))
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      if (a.landmark.distanceMeters !== undefined && b.landmark.distanceMeters !== undefined) {
+        if (a.landmark.distanceMeters !== b.landmark.distanceMeters) {
+          return a.landmark.distanceMeters - b.landmark.distanceMeters
+        }
+      }
+      return b.landmark.rating - a.landmark.rating || a.landmark.name.localeCompare(b.landmark.name)
+    })
     .map((entry) => entry.landmark)
 }
