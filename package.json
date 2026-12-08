@@ -1,6 +1,6 @@
 {
   "name": "laag-ta-bai-frontend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Laag ta bAI progressive web app: AI travel companion for Cebu heritage sites.",
   "type": "module",
