@@ -239,3 +239,11 @@ it('fits the map to the landmarks when location is off', async () => {
   )
   expect(map.moveCamera).not.toHaveBeenCalled()
 })
+
+it('omits the bottom overlay container when there is no recenter control or fullscreen preview', async () => {
+  await renderReadyMap({ landmarks: [casa] })
+
+  const region = screen.getByRole('region', { name: 'Explore map' })
+  expect(within(region).queryByRole('link', { name: 'Local Commute' })).toBeNull()
+  expect(region.querySelector('.bottom-8')).toBeNull()
+})

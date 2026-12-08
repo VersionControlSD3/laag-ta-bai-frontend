@@ -80,10 +80,16 @@ describe('ExplorePage', () => {
     expect(nearbyRequests()).toHaveLength(0)
     expect(within(screen.getByRole('region', { name: 'Explore map' })).getByRole('status')).toHaveTextContent('Map unavailable')
 
-    // Section order: Today -> Explore map -> Nearby You -> Popular Landmarks.
+    // Section order: Today -> standalone Local Commute CTA -> Explore map -> Nearby You -> Popular Landmarks.
     const mapRegion = screen.getByRole('region', { name: 'Explore map' })
     const nearbyRegion = screen.getByRole('region', { name: 'Nearby You' })
-    expect(today.compareDocumentPosition(mapRegion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    const commuteLink = screen.getByRole('link', { name: 'Local Commute' })
+    expect(within(mapRegion).queryByRole('link', { name: 'Local Commute' })).not.toBeInTheDocument()
+    expect(commuteLink).toHaveAttribute('href', '/commute')
+    expect(commuteLink).toHaveAccessibleDescription('Jeepney, bus & transit routes across Cebu')
+    expect(commuteLink).toHaveClass('w-full', 'bg-navy', 'text-on-navy')
+    expect(today.compareDocumentPosition(commuteLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(commuteLink.compareDocumentPosition(mapRegion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(mapRegion.compareDocumentPosition(nearbyRegion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(nearbyRegion.compareDocumentPosition(popularRegion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 

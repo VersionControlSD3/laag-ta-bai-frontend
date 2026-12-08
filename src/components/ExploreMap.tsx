@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import type { LandmarkSummary } from '@/api/types'
 import {
-  ArrowForwardIcon,
-  BusOutlineIcon,
   CloseOutlineIcon,
   ContractOutlineIcon,
   ExpandOutlineIcon,
@@ -259,20 +257,8 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
           )}
         </div>
         {/* Sits above Google's logo and attribution row, which must stay visible. */}
-        <div className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-3 ${fullscreen ? 'bottom-[calc(2rem+env(safe-area-inset-bottom))]' : 'bottom-8'}`}>
-          {/* One row, so the preview's 176 px height never stacks the pill into the expand button. */}
-          {(!fullscreen || (ready && location)) && (
-          <div className="flex items-center gap-2">
-            {!fullscreen && (
-              <Link
-                to="/commute"
-                className={`pointer-events-auto relative flex items-center gap-[5px] rounded-full border border-ivory-line bg-ivory-surface px-2.5 py-1.5 text-[0.6875rem] leading-[0.875rem] font-semibold text-navy shadow-card before:absolute before:-inset-y-2.5 before:-inset-x-1 before:min-h-12 before:min-w-12 ${focus}`}
-              >
-                <BusOutlineIcon size={13} aria-hidden />
-                <span>{t.localCommute}</span>
-                <ArrowForwardIcon size={11} aria-hidden />
-              </Link>
-            )}
+        {((ready && location) || (fullscreen && preview)) && (
+          <div className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-3 ${fullscreen ? 'bottom-[calc(2rem+env(safe-area-inset-bottom))]' : 'bottom-8'}`}>
             {ready && location && (
               <button
                 type="button"
@@ -284,10 +270,9 @@ export function ExploreMap({ hidden, landmarks, location, locating, locationStat
                 <LocateOutlineIcon size={20} aria-hidden />
               </button>
             )}
+            {fullscreen && preview && <div className="pointer-events-auto self-stretch">{preview}</div>}
           </div>
-          )}
-          {fullscreen && preview && <div className="pointer-events-auto self-stretch">{preview}</div>}
-        </div>
+        )}
       </div>
       {!fullscreen && preview && <div className="mt-3">{preview}</div>}
     </section>

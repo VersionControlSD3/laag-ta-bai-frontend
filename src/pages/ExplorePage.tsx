@@ -1,10 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useLandmarks } from '@/api/hooks'
 import type { LandmarkCategory } from '@/api/types'
 import { ExploreMap } from '@/components/ExploreMap'
 import {
+  ArrowForwardIcon,
   BookmarkOutlineIcon,
+  BusOutlineIcon,
   CameraOutlineIcon,
   LocationOutlineIcon,
   SearchIcon,
@@ -22,6 +24,9 @@ export default function ExplorePage() {
   const { resolvedTheme } = usePreferences()
   const t = useT()
   const e = t.explore
+  const commuteId = useId()
+  const commuteTitleId = `${commuteId}-title`
+  const commuteHintId = `${commuteId}-hint`
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LandmarkCategory | undefined>()
   const [freeOnly, setFreeOnly] = useState(false)
@@ -181,7 +186,38 @@ export default function ExplorePage() {
             </section>
           )}
 
-          {/* Map Preview Card (below Today, above Nearby You) */}
+          {/* Standalone Local Commute CTA card (outside Explore map so tapping map pins never shifts it) */}
+          <div className="px-5">
+            <Link
+              to="/commute"
+              aria-labelledby={commuteTitleId}
+              aria-describedby={commuteHintId}
+              className={`flex min-h-16 w-full items-center gap-3 rounded-2xl bg-navy px-4 py-3 text-on-navy shadow-navy transition-colors hover:bg-navy-pressed active:bg-navy-pressed ${focus}`}
+            >
+              <span
+                aria-hidden
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-on-navy/15 text-on-navy"
+              >
+                <BusOutlineIcon size={22} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+                <span id={commuteTitleId} className="text-[0.9375rem] leading-5 font-bold">
+                  {e.map.localCommute}
+                </span>
+                <span id={commuteHintId} className="text-xs leading-4 text-on-navy/85">
+                  {e.map.localCommuteHint}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-on-navy/15 text-on-navy"
+              >
+                <ArrowForwardIcon size={16} />
+              </span>
+            </Link>
+          </div>
+
+          {/* Map Preview Card (below Today & Local Commute, above Nearby You) */}
           {/* Google Maps sets its color scheme only when the map is created. */}
           <ExploreMap
             key={resolvedTheme}
