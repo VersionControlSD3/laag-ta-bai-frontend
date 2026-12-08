@@ -1,3 +1,5 @@
+// Preload the lazy page: on a cold run its import can outlast the findBy timeout and flake the first test.
+import './ChatPage'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'

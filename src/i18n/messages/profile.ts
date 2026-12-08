@@ -10,7 +10,7 @@ export const profile = defineMessages(
       camera: 'Camera',
       cameraBody: 'Scan landmarks and hear their stories',
       location: 'Location',
-      locationBody: 'Sort nearby landmarks and verify scans',
+      locationBody: 'Sort nearby landmarks, verify scans and find commute routes',
       granted: 'Allowed',
       denied: 'Blocked',
       prompt: 'Not enabled',
@@ -58,6 +58,8 @@ export const profile = defineMessages(
     avatarFor: (name: string, initials: string) => `Avatar for ${name}: initials ${initials}`,
     rankLevel: (title: string, level: number) => `${title} · LEVEL ${level}`,
     noBio: 'No travel bio yet.',
+    seeMoreBio: 'See more',
+    closeBio: 'Close bio',
     editing: 'Editing',
     edit: 'Edit',
     editingLabel: 'Editing profile details',
@@ -103,7 +105,7 @@ export const profile = defineMessages(
     allow: 'Allow',
     privacyNote: 'Privacy note',
     privacyBody:
-      'Your coordinates are sent to the API only to sort nearby landmarks and verify scans. To change an allowed or blocked permission, update it in your browser settings.',
+      'Your coordinates are sent to the API only to sort nearby landmarks, verify scans and find commute routes (the API asks Google for the route). To change an allowed or blocked permission, update it in your browser settings.',
     openSetup: 'Open permissions setup',
     done: 'Done',
     faqs: [
@@ -140,7 +142,7 @@ export const profile = defineMessages(
       camera: 'Camera',
       cameraBody: 'I-scan ang mga landmark ug paminawa ang ilang istorya',
       location: 'Lokasyon',
-      locationBody: 'Ihan-ay ang duol nga mga landmark ug susiha ang mga scan',
+      locationBody: 'Ihan-ay ang duol nga mga landmark, susiha ang mga scan ug pangitaa ang ruta sa sakay',
       granted: 'Gitugotan',
       denied: 'Gibabagan',
       prompt: 'Wala ma-on',
@@ -188,6 +190,8 @@ export const profile = defineMessages(
     avatarFor: (name: string, initials: string) => `Avatar ni ${name}: inisyal ${initials}`,
     rankLevel: (title: string, level: number) => `${title} · LEVEL ${level}`,
     noBio: 'Wala pay bio sa paglaag.',
+    seeMoreBio: 'Tan-awa ang tibuok bio',
+    closeBio: 'Isira ang bio',
     editing: 'Nag-edit',
     edit: 'I-edit',
     editingLabel: 'Nag-edit sa detalye sa profile',
@@ -233,7 +237,7 @@ export const profile = defineMessages(
     allow: 'Tugoti',
     privacyNote: 'Pahibalo sa privacy',
     privacyBody:
-      'Ipadala lang ang imong coordinates sa API aron mahan-ay ang mga duol nga landmark ug masusi ang mga scan. Aron usbon ang gitugotan o gibabagan nga pagtugot, usba kini sa settings sa imong browser.',
+      'Ipadala lang ang imong coordinates sa API aron mahan-ay ang mga duol nga landmark, masusi ang mga scan ug makapangita og ruta sa sakay (mangayo ang API og ruta sa Google). Aron usbon ang gitugotan o gibabagan nga pagtugot, usba kini sa settings sa imong browser.',
     openSetup: 'Ablihi ang setup sa mga pagtugot',
     done: 'Human na',
     faqs: [

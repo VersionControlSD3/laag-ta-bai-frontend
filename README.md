@@ -49,7 +49,11 @@ nationality (added later from the Profile screen).
 Supabase Dashboard under **Authentication → URL Configuration → Redirect URLs**, add the
 full reset URL for each origin you use, including `http://localhost:5173/reset-password`
 for local development and `https://laag-ta-bai-frontend.vercel.app/reset-password` for production.
-If you customize the Reset Password email template, use `{{ .ConfirmationURL }}` for its link.
+The reset email replaces Supabase's default with
+[`supabase/templates/recovery.html`](supabase/templates/recovery.html). Under
+**Authentication → Emails → Reset password**, set the subject to
+`Reset your Laag ta bAI password` and paste the file's contents as the body. Do this for each
+Supabase project (staging and production) and again whenever the file changes.
 Users outside the Supabase project team need [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 to receive reset emails.
 

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useCelebrate } from '@/features/progress/CelebrationContext'
 import { api } from './client'
-import type { ChatRequest, LandmarkQuery, ProfileUpdate, ProgressUpdate, RedemptionRequest } from './types'
+import type { ChatRequest, CommuteInput, LandmarkQuery, ProfileUpdate, ProgressUpdate, RedemptionRequest } from './types'
 
 export const queryKeys = {
   landmarks: (query: LandmarkQuery) => ['landmarks', query] as const,
@@ -89,6 +89,11 @@ export function useCheckIn() {
     mutationFn: (landmarkId: string) => api.checkIn(landmarkId, token!),
     onSuccess: (result) => onProgress(result),
   })
+}
+
+/** Transit directions to a landmark (Google Routes via the API). No auth needed. */
+export function useCommute() {
+  return useMutation({ mutationFn: (input: CommuteInput) => api.commute(input) })
 }
 
 export function usePartnerByQr(qrToken: string | undefined) {

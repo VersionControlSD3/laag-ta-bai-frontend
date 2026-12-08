@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { AuthCard, AuthScreen } from '@/components/AuthScreen'
 import { MailOutlineIcon } from '@/components/icons/ionicons'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -165,6 +165,13 @@ export function ForgotPasswordPage() {
             {error ?? ''}
           </p>
         </form>
+
+        <Link
+          to="/login"
+          className={`mx-auto flex min-h-12 w-fit items-center rounded px-2 font-bold text-terracotta-light underline underline-offset-4 ${focus}`}
+        >
+          {f.backToLogin}
+        </Link>
       </AuthCard>
     </AuthScreen>
   )

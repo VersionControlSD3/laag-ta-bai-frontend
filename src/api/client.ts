@@ -3,6 +3,8 @@ import type {
   AuthResult,
   ChatMessage,
   ChatRequest,
+  CommuteInput,
+  CommuteResult,
   Landmark,
   LandmarkQuery,
   LandmarkSummary,
@@ -123,6 +125,9 @@ export const api = {
       json: input,
       token,
     }),
+  /** Two attempts at most: each one is a billed Google Routes call and the API allows 20 a minute. */
+  commute: (input: CommuteInput) =>
+    apiRequest<CommuteResult>('/v1/commute', { method: 'POST', json: input }, 2),
   getMe: (token: string) => apiRequest<Me>('/v1/me', { token }),
   updateMe: (update: ProfileUpdate, token: string) =>
     apiRequest<Profile>('/v1/me', { method: 'PATCH', json: update, token }),

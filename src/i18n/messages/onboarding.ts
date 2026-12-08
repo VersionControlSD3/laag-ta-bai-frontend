@@ -52,7 +52,7 @@ export const onboarding = defineMessages(
       needed: 'NEEDED TO EXPLORE',
       turnOn: 'To turn one on, allow it for Laag ta bAI in your browser or phone settings, then tap Try again.',
       privacy:
-        'We use your location only to sort nearby landmarks and verify scans. It is never sold. You can change any of these later in your browser settings.',
+        'We use your location only to sort nearby landmarks, verify scans and find commute directions. It is never sold. You can change any of these later in your browser settings.',
       asking: 'ASKING…',
       continue: 'CONTINUE',
       allow: 'ALLOW PERMISSIONS',
@@ -111,7 +111,7 @@ export const onboarding = defineMessages(
       needed: 'KINAHANGLAN SA PAGSUROY',
       turnOn: 'Aron ma-on ang usa, tugoti kini para sa Laag ta bAI sa settings sa imong browser o phone, unya i-tap ang Sulayi pag-usab.',
       privacy:
-        'Gamiton lang namo ang imong lokasyon aron mahan-ay ang mga duol nga landmark ug masusi ang mga scan. Dili gyud kini ibaligya. Mausab nimo kini bisan kanus-a sa settings sa imong browser.',
+        'Gamiton lang namo ang imong lokasyon aron mahan-ay ang mga duol nga landmark, masusi ang mga scan ug makapangita og direksyon sa sakay. Dili gyud kini ibaligya. Mausab nimo kini bisan kanus-a sa settings sa imong browser.',
       asking: 'NANGAYO…',
       continue: 'PADAYON',
       allow: 'TUGOTI',

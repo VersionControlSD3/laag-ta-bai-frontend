@@ -66,7 +66,7 @@ export const common = defineMessages(
     image: {
       type: 'Use a JPEG, PNG or HEIC photo.',
       size: 'That photo is over 10 MB. Try a smaller one.',
-      dimensions: 'The photo needs to be at least 1280×720. Try a sharper shot.',
+      dimensions: 'The photo is too small (minimum 480×480). Try a clearer shot.',
     },
   },
   {
@@ -134,7 +134,7 @@ export const common = defineMessages(
     image: {
       type: 'Gamita ang JPEG, PNG o HEIC nga litrato.',
       size: 'Labaw sa 10 MB kana nga litrato. Sulayi ang mas gamay.',
-      dimensions: 'Kinahanglan dili moubos sa 1280×720 ang litrato. Sulayi ang mas klaro nga kuha.',
+      dimensions: 'Gamay ra kaayo ang litrato (dili moubos sa 480×480). Sulayi ang mas klaro nga kuha.',
     },
   },
 )

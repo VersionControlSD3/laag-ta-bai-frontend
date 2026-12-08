@@ -60,6 +60,7 @@ export default function LandmarkPage() {
   const checkIn = useCheckIn()
   const query = useLandmark(id)
   const [copied, setCopied] = useState(false)
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   // Offline fallback: read the saved copy when the network request fails (SRS 3.6.3.2).
   const landmark = query.data ?? bookmarks.find((b) => b.id === id)
@@ -92,6 +93,8 @@ export default function LandmarkPage() {
 
   const saved = isSaved(landmark.id)
   const fee = formatFee(landmark.admissionFee, t.common.free)
+  const photoUrl = landmark.imageUrl?.trim() || null
+  const showPhotoCounter = Boolean(photoUrl && failedPhotoUrl !== photoUrl)
   const share = async () => {
     const url = window.location.href
     if (navigator.share) return navigator.share({ title: landmark.name, url }).catch(() => undefined)
@@ -107,7 +110,12 @@ export default function LandmarkPage() {
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-ivory">
       <article className="flex flex-1 flex-col">
         <div className="relative h-80 shrink-0 overflow-hidden bg-sage-soft">
-          <LandmarkImage src={landmark.imageUrl} alt={l.photoOf(landmark.name)} className="absolute inset-0 size-full" />
+          <LandmarkImage
+            src={landmark.imageUrl}
+            alt={l.photoOf(landmark.name)}
+            onFallback={() => setFailedPhotoUrl(photoUrl)}
+            className="absolute inset-0 size-full"
+          />
           <div className="absolute inset-x-5 top-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between">
             <button type="button" onClick={back} aria-label={t.common.goBack} className={quietDisc}>
               <ArrowBackIcon size={18} />
@@ -129,7 +137,7 @@ export default function LandmarkPage() {
             </div>
           </div>
           {/* shortcut: the API returns one photo, so this always reads 1/1; count the gallery once it returns more. */}
-          {landmark.imageUrl && (
+          {showPhotoCounter && (
             <p className={`absolute right-5 bottom-[2.625rem] rounded-full bg-navy/85 px-2.5 py-1 font-mono text-on-navy ${micro}`}>
               <span className="sr-only">{l.photo}</span>1/1
             </p>
@@ -168,7 +176,7 @@ export default function LandmarkPage() {
             </p>
             <Link
               to="/commute"
-              state={{ to: landmark.name }}
+              state={{ landmarkId: landmark.id }}
               className={`relative flex shrink-0 items-center gap-1 rounded-full bg-ivory-surface px-2 py-1 text-[0.6875rem] leading-[0.875rem] font-semibold text-sage-deep before:absolute before:-inset-y-3.5 before:-inset-x-1 before:min-h-12 before:min-w-12 ${focus}`}
             >
               <BusOutlineIcon size={12} aria-hidden />
