@@ -100,4 +100,11 @@ describe('complete profile for new Google accounts', () => {
     renderRoutes(routes, '/complete-profile')
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
   })
+
+  it('sends a completed profile to /onboarding when the browser has not onboarded yet', async () => {
+    writeJson('preferences', { onboarded: false })
+    fakeApi('2026-11-01T00:00:00.000Z')
+    renderRoutes(routes, '/complete-profile')
+    expect(await screen.findByRole('heading', { name: 'Every corner has a story.' })).toBeInTheDocument()
+  })
 })

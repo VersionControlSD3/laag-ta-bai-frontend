@@ -35,11 +35,13 @@ export function useQuests() {
 }
 
 export function useMe() {
-  const { token, user } = useAuth()
+  const { token, user, isSyncingProfile } = useAuth()
   return useQuery({
     queryKey: queryKeys.me(user?.id ?? null),
     queryFn: () => api.getMe(token!),
-    enabled: Boolean(token),
+    // Wait for any pending sign-up PATCH /v1/me to finish before fetching so ProfileGate
+    // never caches a stale termsAcceptedAt: null while sign-up sync is in flight (bug #25).
+    enabled: Boolean(token) && !isSyncingProfile,
   })
 }
 
