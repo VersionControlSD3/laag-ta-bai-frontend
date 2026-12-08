@@ -276,7 +276,7 @@ export default function PartnerQrScanPage() {
         <Link
           to="/mastery"
           aria-label={r.backToMastery}
-          className={`flex size-11 shrink-0 items-center justify-center rounded-full bg-on-navy/10 text-on-navy transition-colors hover:bg-on-navy/20 ${focus}`}
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-on-navy/10 text-on-navy transition-colors hover:bg-on-navy/20 ${focus}`}
         >
           <ArrowBackIcon size={20} />
         </Link>
@@ -289,7 +289,7 @@ export default function PartnerQrScanPage() {
             {formatNumber(spendableXp)} XP
           </span>
         ) : (
-          <span className="size-11 shrink-0" aria-hidden />
+          <span className="size-12 shrink-0" aria-hidden />
         )}
       </header>
 
@@ -317,8 +317,8 @@ export default function PartnerQrScanPage() {
                 onClick={() => void toggleTorch()}
                 aria-label={r.toggleFlash}
                 aria-pressed={torchOn}
-                className={`flex size-11 items-center justify-center rounded-full transition-colors ${
-                  torchOn ? 'bg-terracotta text-on-navy' : 'bg-navy/85 text-on-navy hover:bg-navy'
+                className={`flex size-12 items-center justify-center rounded-full transition-colors ${
+                  torchOn ? 'bg-terracotta-ink text-on-navy' : 'bg-navy/85 text-on-navy hover:bg-navy'
                 } ${focus}`}
               >
                 <FlashOutlineIcon size={20} />
@@ -336,7 +336,7 @@ export default function PartnerQrScanPage() {
               <button
                 type="button"
                 onClick={startCamera}
-                className={`mt-1 flex min-h-12 items-center justify-center rounded-full bg-terracotta px-6 text-sm font-bold text-on-navy transition-colors hover:bg-terracotta-ink ${focus}`}
+                className={`mt-1 flex min-h-12 items-center justify-center rounded-full bg-terracotta-ink px-6 text-sm font-bold text-on-navy shadow-sm transition-opacity active:opacity-80 ${focus}`}
               >
                 {r.startCamera}
               </button>
@@ -379,7 +379,7 @@ export default function PartnerQrScanPage() {
       </div>
 
       {/* Bottom Conversion Info & Manual Code Sheet */}
-      <section className="relative z-10 flex flex-col gap-3.5 rounded-t-[2rem] bg-ivory-surface px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink shadow-sheet">
+      <section className="relative z-10 flex flex-col gap-3.5 rounded-t-[2rem] bg-ivory-surface px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink shadow-modal">
         <div className="flex items-center gap-3.5 rounded-2xl bg-sage-soft px-4 py-3.5">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ivory-surface text-navy shadow-xs">
             <WalletOutlineIcon size={22} />
@@ -446,7 +446,7 @@ export default function PartnerQrScanPage() {
                   setManualOpen(false)
                   setManualError(null)
                 }}
-                className={`self-start text-xs font-semibold text-ink-muted hover:text-ink ${sheetFocus}`}
+                className={`-ml-3 flex min-h-12 items-center self-start rounded-xl px-3 text-xs font-semibold text-ink-muted hover:text-ink ${sheetFocus}`}
               >
                 {r.manualCancel}
               </button>

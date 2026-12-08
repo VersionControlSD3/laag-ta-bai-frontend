@@ -56,6 +56,11 @@ function redemptionErrorText(err: unknown, r: Messages['rewards']): string {
  */
 export default function PartnerRedeemPage() {
   const { qrToken } = useParams()
+  // Key by qrToken so navigating directly between partner QR routes resets voucher, balance, and idempotency state.
+  return <PartnerRedeemView key={qrToken ?? ''} qrToken={qrToken} />
+}
+
+function PartnerRedeemView({ qrToken }: { qrToken: string | undefined }) {
   const auth = useAuth()
   const t = useT()
   const r = t.rewards
@@ -68,18 +73,22 @@ export default function PartnerRedeemPage() {
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
   const [claimedVoucher, setClaimedVoucher] = useState<Redemption | null>(null)
   const [claimedBalance, setClaimedBalance] = useState<number | null>(null)
+  const [claimedOfferIds, setClaimedOfferIds] = useState<string[]>([])
   const pendingKeyRef = useRef<{ offerId: string; key: string } | null>(null)
 
   const data = partnerQuery.data
   const signedIn = auth.status === 'signed-in'
 
   const xpBalance = claimedBalance ?? data?.xpBalance ?? null
-  const redeemedToday = useMemo(() => new Set(data?.redeemedTodayOfferIds ?? []), [data?.redeemedTodayOfferIds])
+  const redeemedToday = useMemo(
+    () => new Set([...(data?.redeemedTodayOfferIds ?? []), ...claimedOfferIds]),
+    [data?.redeemedTodayOfferIds, claimedOfferIds],
+  )
 
-  // Prefer the freshly claimed voucher, otherwise any still-active voucher for this partner.
+  // Prefer the freshly claimed voucher (scoped to this partner), otherwise any still-active voucher for this partner.
   const partnerId = data?.partner.id
   const activeVoucher = useMemo(() => {
-    if (claimedVoucher) return claimedVoucher
+    if (claimedVoucher && (!partnerId || claimedVoucher.partnerId === partnerId)) return claimedVoucher
     if (!partnerId || !myRedemptions.data) return null
     return myRedemptions.data.find((v) => v.partnerId === partnerId && v.active) ?? null
   }, [claimedVoucher, partnerId, myRedemptions.data])
@@ -87,12 +96,15 @@ export default function PartnerRedeemPage() {
   const effectiveSelectedId = useMemo(() => {
     const offers = data?.offers ?? []
     if (offers.length === 0) return null
-    if (selectedOfferId && offers.some((o) => o.id === selectedOfferId)) return selectedOfferId
-    const firstRedeemable = offers.find(
-      (o) => !redeemedToday.has(o.id) && (xpBalance === null || xpBalance >= o.xpCost),
-    )
+    const isRedeemable = (o: PartnerOffer) => !redeemedToday.has(o.id) && (xpBalance === null || xpBalance >= o.xpCost)
+    if (selectedOfferId) {
+      const existing = offers.find((o) => o.id === selectedOfferId)
+      if (existing && isRedeemable(existing)) return existing.id
+    }
+    const firstRedeemable = offers.find(isRedeemable)
+    if (signedIn) return firstRedeemable?.id ?? null
     return (firstRedeemable ?? offers[0]).id
-  }, [data?.offers, redeemedToday, selectedOfferId, xpBalance])
+  }, [data?.offers, redeemedToday, selectedOfferId, signedIn, xpBalance])
 
   const selectedOffer = data?.offers.find((o) => o.id === effectiveSelectedId) ?? null
   const selectedAlreadyRedeemed = selectedOffer ? redeemedToday.has(selectedOffer.id) : false
@@ -118,6 +130,7 @@ export default function PartnerRedeemPage() {
       {
         onSuccess: (res) => {
           pendingKeyRef.current = null
+          setClaimedOfferIds((prev) => (prev.includes(offer.id) ? prev : [...prev, offer.id]))
           setClaimedVoucher(res.redemption)
           setClaimedBalance(res.xpBalance)
         },
@@ -132,7 +145,7 @@ export default function PartnerRedeemPage() {
   }
 
   const onClaim = () => {
-    if (!selectedOffer || !signedIn || !selectedAffordable || redeem.isPending) return
+    if (!selectedOffer || !signedIn || !selectedAffordable || redeem.isPending || geo.status === 'locating') return
     if (needsLocation && !geo.coords) {
       geo.locate((coords) => submitRedemption(selectedOffer, coords))
       return
@@ -147,12 +160,12 @@ export default function PartnerRedeemPage() {
         <Link
           to="/mastery/redeem"
           aria-label={r.backToScanner}
-          className={`flex size-11 shrink-0 items-center justify-center rounded-full text-navy transition-colors hover:bg-navy-soft ${focusRing}`}
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full text-navy transition-colors hover:bg-navy-soft ${focusRing}`}
         >
           <ArrowBackIcon size={20} />
         </Link>
         <h1 className="font-display text-lg leading-6 font-bold tracking-tight text-navy">{r.redeemTitle}</h1>
-        <span className="size-11 shrink-0" aria-hidden />
+        <span className="size-12 shrink-0" aria-hidden />
       </header>
 
       <main className="flex flex-1 flex-col gap-5 px-5 py-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -200,7 +213,7 @@ export default function PartnerRedeemPage() {
                 <p className="text-xs leading-5 text-ink-muted">{r.signInPromptBody}</p>
                 <Link
                   to="/login"
-                  className={`mt-1 flex min-h-11 items-center justify-center self-start rounded-full bg-navy px-5 text-xs font-bold text-on-navy transition-colors hover:bg-navy-pressed ${focusRing}`}
+                  className={`mt-1 flex min-h-12 items-center justify-center self-start rounded-full bg-navy px-5 text-xs font-bold text-on-navy transition-colors hover:bg-navy-pressed ${focusRing}`}
                 >
                   {t.common.signIn}
                 </Link>
@@ -237,7 +250,7 @@ export default function PartnerRedeemPage() {
                         key={offer.id}
                         type="button"
                         role="radio"
-                        aria-checked={isSelected}
+                        aria-checked={isSelected && !disabled}
                         disabled={disabled}
                         onClick={() => {
                           setSelectedOfferId(offer.id)
@@ -291,26 +304,45 @@ export default function PartnerRedeemPage() {
 
             {/* Location verification helper when partner enforces distance */}
             {signedIn && needsLocation && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-ivory-line bg-ivory-surface px-4 py-3">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <LocationOutlineIcon size={18} className="mt-0.5 shrink-0 text-terracotta-ink" />
-                  <p className="text-xs leading-4 text-ink-muted">
-                    {geo.coords
-                      ? r.locationReady
-                      : r.locationRequiredNotice(data.partner.maxRedeemDistanceMeters!)}
-                  </p>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-ivory-line bg-ivory-surface px-4 py-3">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <LocationOutlineIcon size={18} className="mt-0.5 shrink-0 text-terracotta-ink" />
+                    <p className="text-xs leading-4 text-ink-muted">
+                      {geo.coords
+                        ? r.locationReady
+                        : r.locationRequiredNotice(data.partner.maxRedeemDistanceMeters!)}
+                    </p>
+                  </div>
+                  {!geo.coords && (
+                    <button
+                      type="button"
+                      onClick={() => geo.locate()}
+                      disabled={geo.status === 'locating'}
+                      className={`touch-target flex min-h-12 shrink-0 items-center justify-center rounded-full bg-navy-soft px-4 text-xs font-bold text-navy transition-colors hover:bg-navy/15 disabled:opacity-60 ${focusRing}`}
+                    >
+                      {geo.status === 'locating' ? r.locating : r.shareLocation}
+                    </button>
+                  )}
                 </div>
-                {!geo.coords && (
-                  <button
-                    type="button"
-                    onClick={() => geo.locate()}
-                    disabled={geo.status === 'locating'}
-                    className={`shrink-0 rounded-full bg-navy-soft px-3 py-1.5 text-xs font-bold text-navy transition-colors hover:bg-navy/15 ${focusRing}`}
+                {geo.error && (
+                  <p
+                    role="alert"
+                    className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-xs leading-5 font-semibold text-danger"
                   >
-                    {geo.status === 'locating' ? r.locating : r.shareLocation}
-                  </button>
+                    {t.common.location[geo.error]}
+                  </p>
                 )}
               </div>
+            )}
+
+            {signedIn && redeem.isError && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-xs leading-5 font-semibold text-danger"
+              >
+                {redemptionErrorText(redeem.error, r)}
+              </p>
             )}
 
             {/* Remaining balance + Claim CTA */}
@@ -325,26 +357,19 @@ export default function PartnerRedeemPage() {
                   </div>
                 )}
 
-                {redeem.isError && (
-                  <p
-                    role="alert"
-                    className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-xs leading-5 font-semibold text-danger"
-                  >
-                    {redemptionErrorText(redeem.error, r)}
-                  </p>
-                )}
-
                 <button
                   type="button"
                   onClick={onClaim}
-                  disabled={!selectedAffordable || redeem.isPending}
+                  disabled={!selectedAffordable || redeem.isPending || geo.status === 'locating'}
                   className={`flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-navy px-5 text-sm font-bold text-on-navy shadow-navy transition-colors hover:bg-navy-pressed disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
                 >
                   <SparklesIcon size={16} aria-hidden />
                   <span>
-                    {redeem.isPending
-                      ? r.claiming
-                      : r.claimButton(formatNumber(selectedOffer.xpCost), selectedOffer.title)}
+                    {geo.status === 'locating'
+                      ? r.locating
+                      : redeem.isPending
+                        ? r.claiming
+                        : r.claimButton(formatNumber(selectedOffer.xpCost), selectedOffer.title)}
                   </span>
                 </button>
 

@@ -90,7 +90,7 @@ export type Profile = {
   language: 'en' | 'ceb'
   xp: number
   /** Lifetime XP spent on partner rewards; spendable balance is `xp - xpSpent`. */
-  xpSpent?: number
+  xpSpent: number
   streakCount: number
   lastActiveDate: string | null
   /** When the user accepted the Terms; null for a new Google account until it completes its profile. */
@@ -114,7 +114,7 @@ export type Visit = {
 export type Me = {
   profile: Profile
   /** Spendable XP for partner rewards (`profile.xp - profile.xpSpent`). */
-  xpBalance?: number
+  xpBalance: number
   email: string | null
   rank: Rank
   stats: { visitedCount: number; districtCoveragePercent: number; streakCount: number }

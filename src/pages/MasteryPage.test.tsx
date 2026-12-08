@@ -30,10 +30,12 @@ const me = (overrides: Partial<Me['rank']> = {}, badges: Me['badges'] = [{ quest
     bio: null,
     language: 'en',
     xp: 1240,
+    xpSpent: 0,
     streakCount: 7,
     lastActiveDate: null,
     termsAcceptedAt: '2026-11-01T00:00:00.000Z',
   },
+  xpBalance: 1240,
   email: null,
   rank: { level: 8, title: 'Cebuano Explorer', xp: 1240, currentLevelXp: 1000, nextLevelXp: 1500, ...overrides },
   stats: { visitedCount: 19, districtCoveragePercent: 40, streakCount: 7 },
@@ -121,6 +123,20 @@ describe('Mastery', () => {
       await userEvent.click(await screen.findByRole('link', { name: 'See all badges' }))
       expect(await screen.findByRole('heading', { level: 1, name: 'All Badges' })).toBeInTheDocument()
       expect(await screen.findByText('1 badge unlocked')).toBeInTheDocument()
+    })
+
+    it('shows the Scan Store QR entry card with spendable xpBalance linking to /mastery/redeem', async () => {
+      const base = me()
+      api({
+        ...base,
+        profile: { ...base.profile, xp: 1240, xpSpent: 300 },
+        xpBalance: 940,
+      })
+      renderRoutes(routes, '/mastery')
+
+      const qrCard = await screen.findByRole('link', { name: /Scan Store QR/i })
+      expect(qrCard).toHaveAttribute('href', '/mastery/redeem')
+      expect(qrCard).toHaveTextContent('Partner rewards · 940 XP')
     })
   })
 

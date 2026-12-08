@@ -90,7 +90,8 @@ describe('app language (ClickUp bug #13)', () => {
     mockFetch((url) =>
       url.pathname.endsWith('/v1/me')
         ? { data: {
-            profile: { id: 'local-dev-user', displayName: 'Carlos M.', avatarUrl: null, nationality: null, bio: null, language: 'ceb', xp: 0, streakCount: 0, lastActiveDate: null, termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+            profile: { id: 'local-dev-user', displayName: 'Carlos M.', avatarUrl: null, nationality: null, bio: null, language: 'ceb', xp: 0, xpSpent: 0, streakCount: 0, lastActiveDate: null, termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+            xpBalance: 0,
             email: 'carlos@cebu.ph',
             rank: { level: 1, title: 'Wanderer', xp: 0, currentLevelXp: 0, nextLevelXp: 100 },
             stats: { visitedCount: 0, districtCoveragePercent: 0, streakCount: 0 },

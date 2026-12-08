@@ -472,6 +472,14 @@ Built in `src/pages/LocalCommutePage.tsx` (`/commute`, frames `326:937` / `325:4
   - **Taxi / Grab** (`CarOutlineIcon`, `₱180.00 - ₱220.00`).
 - **Daily Tips.** Horizontal `.no-scrollbar` rail of `w-62` (`248 px`) `rounded-2xl` `bg-ivory-surface` cards with `40 × 40` `bg-terracotta-soft text-terracotta-ink` icon discs (`WalletOutlineIcon` `"Barya"`, `HandLeftOutlineIcon` `"Lugar lang!"`, `ChatbubbleEllipsesIcon` `"Pila plete?"`), italic `terracotta-ink` English meaning, and practical local tip copy.
 
+### Partner QR Rewards & Discount Redemption (#57, `/mastery/redeem` & `/partner/:qrToken`)
+
+Built in `src/pages/PartnerQrScanPage.tsx`, `src/pages/PartnerRedeemPage.tsx`, and the Mastery entry card in `src/pages/MasteryPage.tsx` (matching `laag-ta-bai-api#39`):
+
+- **Mastery entry card (`/mastery`).** Full-width `rounded-3xl bg-navy text-on-navy shadow-navy` link card below the stats row with a `48 × 48` `bg-terracotta` `QrCodeOutlineIcon` tile, spendable `xpBalance` eyebrow (`Partner rewards · {xp} XP`), `Scan Store QR` title, and trailing `Scan →` pill linking to `/mastery/redeem`.
+- **Partner QR Scanner (`/mastery/redeem`, pushed screen).** `data-palette="light"` lagoon-teal viewfinder header (`size-12` Back button, `Partner QR Scan` title, spendable XP pill) and live QR viewfinder (`size-12` torch toggle when supported, `bg-terracotta-ink text-on-navy` 5.6:1 `Start QR scanner` button, native `BarcodeDetector` with lazy-loaded `jsqr` canvas fallback), above a `rounded-t-[2rem] bg-ivory-surface shadow-modal` bottom sheet with the `XP → Partner Discounts` summary and manual store-code/URL form (`min-h-12` inputs and actions).
+- **Redeem XP Discount (`/partner/:qrToken`, pushed screen).** Works both from `/mastery/redeem` and direct phone-camera URL scans. Keyed by `:qrToken` to isolate cross-store state. Displays a `rounded-3xl` verified store card (`QR Verified` `bg-sage-soft text-sage-deep` pill), selectable offer radios (`aria-checked` false when disabled for already-redeemed or unaffordable offers), store-proximity location helper (`min-h-12` Share location button + visible geolocation errors and locating state), idempotent Claim CTA (`bg-navy text-on-navy`), and dashed terracotta **Active Voucher** card showing the 6-character cashier code and live 15-minute countdown.
+
 ## Assets
 
 Export from the **Assets** page: `Placeholder` (landmark photos: Basilica, Casa, Fort, Heritage,
