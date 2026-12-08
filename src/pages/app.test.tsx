@@ -65,6 +65,20 @@ describe('app routes', () => {
     expect(await screen.findByText('Landmark matched · 98%')).toBeInTheDocument()
   })
 
+  it('hides the 1/1 photo counter and clears photo alt text when a landmark image fails to load', async () => {
+    mockFetch(() => ({ data: { ...fort, imageUrl: '/landmarks/broken.jpg' } }))
+    renderRoutes(routes, '/landmarks/fort-san-pedro')
+
+    const img = await screen.findByRole('img', { name: 'Photo of Fort San Pedro' })
+    expect(screen.getByText('1/1')).toBeInTheDocument()
+
+    fireEvent.error(img)
+
+    expect(screen.getByTestId('landmark-placeholder')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('img', { name: 'Photo of Fort San Pedro' })).not.toBeInTheDocument()
+    expect(screen.queryByText('1/1')).not.toBeInTheDocument()
+  })
+
   it('copies the landmark link when the browser has no share sheet', async () => {
     // userEvent.setup() gives jsdom a clipboard; jsdom has no navigator.share.
     const user = userEvent.setup()

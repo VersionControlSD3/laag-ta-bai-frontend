@@ -1,16 +1,40 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LandmarkSummary } from '@/api/types'
-import { ArrowForwardIcon, LocationOutlineIcon, MapOutlineIcon, StarIcon } from '@/components/icons/ionicons'
+import { ArrowForwardIcon, LocationOutlineIcon, StarIcon } from '@/components/icons/ionicons'
+import { LandmarkPlaceholder } from '@/components/LandmarkPlaceholder'
 import { useT } from '@/i18n'
 import { formatDistance, formatFee } from '@/lib/format'
 
-export function LandmarkImage({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
-  return src ? (
-    <img src={src} alt={alt} loading="lazy" className={`object-cover ${className ?? ''}`} />
-  ) : (
-    <div className={`flex items-center justify-center bg-sage-soft text-sage-deep ${className ?? ''}`} aria-hidden>
-      <MapOutlineIcon size={32} />
-    </div>
+export function LandmarkImage({
+  src,
+  alt,
+  className,
+  onFallback,
+}: {
+  src: string | null
+  alt: string
+  className?: string
+  onFallback?: () => void
+}) {
+  const trimmed = src?.trim() || null
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
+  if (!trimmed || failedSrc === trimmed) {
+    return <LandmarkPlaceholder className={className} />
+  }
+
+  return (
+    <img
+      src={trimmed}
+      alt={alt}
+      loading="lazy"
+      onError={() => {
+        setFailedSrc(trimmed)
+        onFallback?.()
+      }}
+      className={`object-cover ${className ?? ''}`}
+    />
   )
 }
 
