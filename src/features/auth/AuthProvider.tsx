@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '@/api/client'
-import type { ProfileUpdate } from '@/api/types'
+import { api, ApiError } from '@/api/client'
+import { queryKeys } from '@/api/hooks'
+import type { Me, ProfileUpdate, SignUpResult } from '@/api/types'
 import { readJson, removeKey, writeJson } from '@/lib/storage'
 import { hasRecoveryCallback, supabase } from '@/lib/supabase'
 import { EmailTakenError, AuthContext, type AuthState, type AuthUser } from './AuthContext'
@@ -13,6 +14,16 @@ const RECOVERY_SESSION_KEY = 'password-recovery-session'
 const PENDING_PROFILE_KEY = 'pending-profile'
 
 type PendingProfile = ProfileUpdate & { email: string }
+
+const emailConfirmRedirectUrl = () => `${window.location.origin}/onboarding`
+
+function isEmailTakenConflict(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    /already exists|already registered/i.test(error.message)
+  )
+}
 
 function fromSession(session: Session | null): AuthUser | null {
   if (!session) return null
@@ -105,36 +116,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // nationality/bio are Profile fields (PATCH /v1/me), not auth metadata. Save
-  // them once a session exists: right after sign-up, or after the confirmation
-  // email when Supabase returns no session yet (PR #17 review).
+  // Fallback sync for pending sign-up profiles stored in localStorage (e.g. if the server-side
+  // profile write during POST /v1/auth/signup failed transiently or an older API is deployed).
   useEffect(() => {
     if (!session) return
     const token = session.access_token
     const pending = readJson<PendingProfile | null>(PENDING_PROFILE_KEY, null)
     if (!pending) return
-    if (pending.email.toLowerCase() !== (session.user.email ?? '').toLowerCase()) return
+    if (pending.email.trim().toLowerCase() !== (session.user.email ?? '').trim().toLowerCase()) return
+    let cancelled = false
     // A pending profile only comes from the sign-up form, which requires the Terms checkbox.
     api
       .updateMe({ nationality: pending.nationality, bio: pending.bio, acceptTerms: true }, token)
-      .then(async () => {
-        removeKey(PENDING_PROFILE_KEY)
-        // ProfileGate waits on isSyncingProfile so /complete-profile never flashes before PATCH finishes.
+      .then(async (updatedProfile) => {
+        if (cancelled) return
+        // Patch any cached /v1/me entry immediately and await invalidation BEFORE removing
+        // PENDING_PROFILE_KEY, so isSyncingProfile never flips false while stale data is cached.
+        queryClient.setQueryData<Me>(queryKeys.me(session.user.id), (prev) =>
+          prev && updatedProfile && typeof updatedProfile === 'object'
+            ? { ...prev, profile: { ...prev.profile, ...updatedProfile } }
+            : prev,
+        )
         await queryClient.invalidateQueries({ queryKey: ['me'] })
+        if (!cancelled) removeKey(PENDING_PROFILE_KEY)
       })
       .catch(() => {
         // Keep it: retried on the next sign-in / token refresh.
       })
       .finally(() => {
-        setPendingProfileDoneFor(token)
+        if (!cancelled) setPendingProfileDoneFor(token)
       })
+    return () => {
+      cancelled = true
+    }
   }, [session, queryClient])
 
   const pendingProfile = session ? readJson<PendingProfile | null>(PENDING_PROFILE_KEY, null) : null
   const isSyncingProfile = Boolean(
     session &&
       pendingProfile &&
-      pendingProfile.email.toLowerCase() === (session.user.email ?? '').toLowerCase() &&
+      pendingProfile.email.trim().toLowerCase() === (session.user.email ?? '').trim().toLowerCase() &&
       pendingProfileDoneFor !== session.access_token,
   )
 
@@ -178,36 +199,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false
       },
       async signUp({ email, password, displayName, nationality, bio }) {
-        if (!supabase) throw new Error('Supabase is not configured. Use the dev sign-in.')
-        // Supabase hides taken emails: it answers as if the account were new and sends the owner a
-        // "reset your password" email (bugs #11 and #16). Ask the API first. If the API can't answer,
-        // carry on: the identities check below still catches the cases Supabase does report.
-        const registered = await api.emailStatus(email).then((status) => status.registered, () => false)
-        if (registered) throw new EmailTakenError()
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            // Only display_name belongs here: the API reads it when it creates
-            // the profile row. nationality/bio go to PATCH /v1/me below.
-            // date_of_birth is used only for the 18+ age check at sign-up and is not stored or sent to the API (DPA proportionality).
-            data: { display_name: displayName },
-            emailRedirectTo: window.location.origin,
-          },
-        })
-        if (error) throw error
-        // With email confirmation on, Supabase hides taken emails: it returns a user with no identities instead of an error.
-        if (data.user && data.user.identities?.length === 0) {
-          throw new EmailTakenError()
+        // POST /v1/auth/signup (bugs #24/#25): checks for taken emails before Supabase, creates the
+        // account with emailRedirectTo=/onboarding, and saves nationality, bio and Terms server-side
+        // so confirming the email in any browser/WebView/device skips /complete-profile.
+        // date_of_birth is used only for the 18+ age check at sign-up and is never sent (DPA proportionality).
+        const trimmedEmail = email.trim()
+        let result: SignUpResult
+        try {
+          result = await api.signup({
+            email: trimmedEmail,
+            password,
+            displayName,
+            nationality: nationality || null,
+            bio: bio || null,
+            acceptTerms: true,
+            emailRedirectTo: emailConfirmRedirectUrl(),
+          })
+        } catch (err) {
+          if (isEmailTakenConflict(err)) throw new EmailTakenError()
+          throw err
         }
-        if (!data.session) {
-          // No session until the email is confirmed; save the profile then.
-          writeJson(PENDING_PROFILE_KEY, { email, nationality, bio })
+
+        const { user: createdUser, session: issued } = result
+        if (!issued) {
+          // No session until the email is confirmed; keep a local fallback in case the server-side
+          // profile write failed transiently or an older API is deployed.
+          writeJson(PENDING_PROFILE_KEY, { email: trimmedEmail, nationality, bio })
           return { needsConfirmation: true }
         }
-        await api.updateMe({ nationality, bio, acceptTerms: true }, data.session.access_token).catch(() => {
-          writeJson(PENDING_PROFILE_KEY, { email, nationality, bio })
+
+        // Backstop before setting the session so ProfileGate never races with a pre-#24 API deploy
+        // or a transient server-side profile write failure.
+        await api.updateMe({ nationality, bio, acceptTerms: true }, issued.accessToken).catch(() => {
+          writeJson(PENDING_PROFILE_KEY, { email: trimmedEmail, nationality, bio })
         })
+
+        if (supabase) {
+          if (!issued.refreshToken) throw new Error('The server did not return a refresh token. Please try again.')
+          const sessionResult = await supabase.auth.setSession({
+            access_token: issued.accessToken,
+            refresh_token: issued.refreshToken,
+          })
+          if (sessionResult?.error) throw sessionResult.error
+          if (sessionResult?.data?.session) setSession(sessionResult.data.session)
+          return { needsConfirmation: false }
+        }
+        if (createdUser) {
+          const next = { id: createdUser.id, email: createdUser.email, displayName: createdUser.displayName }
+          writeJson(DEV_KEY, next)
+          setDevUser(next)
+        }
         return { needsConfirmation: false }
       },
       async resendConfirmationEmail(email) {
@@ -215,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.resend({
           type: 'signup',
           email,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: emailConfirmRedirectUrl() },
         })
         if (error) throw error
       },

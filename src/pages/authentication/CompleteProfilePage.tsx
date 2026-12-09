@@ -5,6 +5,7 @@ import { AuthScreen } from '@/components/AuthScreen'
 import { NationalitySelect } from '@/components/NationalitySelect'
 import { Loading } from '@/components/StateMessage'
 import { useAuth } from '@/features/auth/AuthContext'
+import { usePreferences } from '@/features/preferences/PreferencesContext'
 import { useT } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { nationalityOptions } from '@/lib/nationality'
@@ -16,6 +17,7 @@ import { CustomDatePicker } from './SignUpPage'
  */
 export default function CompleteProfilePage() {
   const auth = useAuth()
+  const { onboarded } = usePreferences()
   const t = useT()
   const { signUp: s, complete: c } = t.auth
   const me = useMe()
@@ -32,9 +34,10 @@ export default function CompleteProfilePage() {
   }, [submitCount])
 
   if (auth.status === 'signed-out') return <Navigate to="/login" replace />
+  if (auth.status === 'loading' || auth.isSyncingProfile) return <Loading />
   // Saving refetches the profile; once Terms are recorded the app opens.
-  if (me.data?.profile.termsAcceptedAt) return <Navigate to="/" replace />
-  if (auth.status === 'loading' || me.isPending) return <Loading />
+  if (me.data?.profile.termsAcceptedAt) return <Navigate to={onboarded ? '/' : '/onboarding'} replace />
+  if (me.isPending) return <Loading />
 
   const now = new Date()
   const maxBirthDate = new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())
