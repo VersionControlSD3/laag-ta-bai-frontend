@@ -73,6 +73,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
     // Avoid starving lazy route imports when several jsdom suites start together.
     maxWorkers: 3,
     setupFiles: ['./src/test/setup.ts'],
