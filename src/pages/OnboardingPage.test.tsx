@@ -1,9 +1,13 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { AuthContext, type AuthState } from '@/features/auth/AuthContext'
+import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { writeJson } from '@/lib/storage'
 import { routes } from '@/routes'
 import { mockFetch, renderRoutes } from '@/test/render'
+import OnboardingPage from './OnboardingPage'
 
 describe('OnboardingPage', () => {
   it('walks three slides and ends on Permissions, then Sign up', async () => {
@@ -93,5 +97,82 @@ describe('OnboardingPage', () => {
     expect(await screen.findByRole('heading', { name: 'Ready to explore?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+  })
+
+  it('redirects an already-onboarded signed-in user straight to Explore when a confirmation link opens /onboarding (bug #25)', async () => {
+    mockFetch((url) =>
+      url.pathname.endsWith('/v1/me')
+        ? {
+            data: {
+              profile: { id: 'local-dev-user', displayName: 'Maria', termsAcceptedAt: '2026-11-01T00:00:00.000Z' },
+              email: 'maria@example.com',
+              rank: { level: 1, title: 'Wanderer', xp: 0, currentLevelXp: 0, nextLevelXp: 100 },
+              stats: { visitedCount: 0, districtCoveragePercent: 0, streakCount: 0 },
+              badges: [],
+              recentVisits: [],
+            },
+          }
+        : { data: [] },
+    )
+    writeJson('preferences', { onboarded: true })
+    writeJson('dev-user', { id: 'local-dev-user', email: 'maria@example.com', displayName: 'Maria' })
+    renderRoutes(routes, '/onboarding')
+
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Every corner has a story.' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Complete your profile' })).not.toBeInTheDocument()
+  })
+
+  it('waits while auth is loading on /onboarding even before onboarding is done so Skip does not misroute a confirming user', async () => {
+    const baseAuth: AuthState = {
+      mode: 'supabase',
+      status: 'loading',
+      user: null,
+      token: null,
+      signIn: vi.fn(),
+      signUp: vi.fn(),
+      resendConfirmationEmail: vi.fn(),
+      signInWithGoogle: vi.fn(),
+      signInAsDev: vi.fn(),
+      signOut: vi.fn(),
+    }
+    const router = createMemoryRouter(
+      [
+        { path: '/onboarding', element: <OnboardingPage /> },
+        { path: '/', element: <h1>Explore Ready</h1> },
+        { path: '/login', element: <h1>Login Screen</h1> },
+      ],
+      { initialEntries: ['/onboarding'] },
+    )
+
+    const { rerender } = render(
+      <PreferencesProvider>
+        <AuthContext.Provider value={baseAuth}>
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </PreferencesProvider>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent(/Loading/i)
+    expect(screen.queryByRole('button', { name: 'Skip onboarding' })).not.toBeInTheDocument()
+
+    rerender(
+      <PreferencesProvider>
+        <AuthContext.Provider
+          value={{
+            ...baseAuth,
+            status: 'signed-in',
+            user: { id: 'u1', email: 'gia@example.test', displayName: 'Gia' },
+            token: 'token-1',
+          }}
+        >
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </PreferencesProvider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Skip onboarding' }))
+    expect(await screen.findByRole('heading', { name: 'Explore Ready' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Login Screen' })).not.toBeInTheDocument()
   })
 })

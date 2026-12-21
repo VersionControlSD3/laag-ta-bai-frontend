@@ -141,8 +141,25 @@ export type AuthSession = {
   expiresIn: number
 }
 
+/** `POST /v1/auth/signup` body (Bug #24/#25). Date of birth is never sent (DPA proportionality). */
+export type SignUpRequest = {
+  email: string
+  password: string
+  displayName: string
+  nationality?: string | null
+  bio?: string | null
+  acceptTerms?: true
+  emailRedirectTo?: string
+}
+
 export type AuthResult = {
   user: { id: string; email: string; displayName: string }
+  /** Null when Supabase still needs the email confirmed. */
+  session: AuthSession | null
+}
+
+export type SignUpResult = {
+  user: { id: string; email: string; displayName: string } | null
   /** Null when Supabase still needs the email confirmed. */
   session: AuthSession | null
 }
