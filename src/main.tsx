@@ -1,6 +1,8 @@
+import './instrument.js'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { getClient, reactErrorHandler } from '@sentry/react'
 import { AppProviders, createQueryClient } from './AppProviders'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { routes } from './routes'
@@ -12,7 +14,16 @@ import './styles/index.css'
 
 const router = createBrowserRouter(routes)
 
-createRoot(document.getElementById('root')!).render(
+const root = createRoot(
+  document.getElementById('root')!,
+  getClient() && {
+    onUncaughtError: reactErrorHandler(),
+    onCaughtError: reactErrorHandler(),
+    onRecoverableError: reactErrorHandler(),
+  },
+)
+
+root.render(
   <StrictMode>
     <AppProviders queryClient={createQueryClient()}>
       <RouterProvider router={router} />
